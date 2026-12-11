@@ -441,7 +441,7 @@ if (save.stage === 6) stage6 = (() => {
     else if (st.fuel <= 0) at = '🔥 石爐熄了！丟木板進去';
     else if (wolves.length) { at = '🐺 狼群來了（' + wolves.length + '）！弩砲塔和斧頭會打牠們'; cls = 'warn'; }
     else if (!st.done && st.b.grill && st.dis === 0 && st.waveT <= 10) { at = '🐺 狼群 ' + Math.ceil(st.waveT) + ' 秒後從東西兩側來'; cls = 'warn'; }
-    else if (st.done) at = '🚧 第 7 關還在準備——先把溫室和蒸氣口修好、把城鎮蓋大吧';
+    else if (st.done) at = '🎉 全部通關！手機版六關故事完結——可以留下來把暖泉谷蓋滿，或從 ☰ 世界地圖重玩任何一關';
     else if (st.goal >= GOALS.length - 1 && !selfSufficient()) { at = '📋 還缺：' + lacks().join('、'); cls = 'warn'; }
     const key = at + cls; if (key !== shownAlert) { shownAlert = key; $('alert').textContent = at; $('alert').className = cls; $('alert').style.display = at ? 'block' : 'none'; }
     // 格子標籤：最近的一格顯示完整（名稱、花費、說明），其他只顯示小價錢，才不會互相蓋住
@@ -573,7 +573,7 @@ if (save.stage === 6) stage6 = (() => {
   }
   function finish() {
     st.dis = 0; st.done = true; save.cleared = true; writeSave(); rings.splice(0).forEach(g => root.remove(g.m));
-    story('🌋 大地震！', ['地底傳來一陣陣悶響，震波掠過山谷，泉眼改道，溫室和蒸氣口都裂開了。', '長老蹲下摸了摸發涼的地面：「熱泉走了。得再找下一個落腳的地方。」', '下一站（第 7 關）還在準備，先把溫室和蒸氣口修好、把溫泉屋蓋滿，等路通了再出發。'], '繼續');
+    story('🎉 撐過大地震！', ['地底的悶響慢慢平息。溫室和蒸氣口裂了幾道縫，但泉眼還在，熱水又冒了上來。', '長老捧著一路帶來的火種：「從冰湖、森林、岩山、河谷、平原走到暖泉谷——這裡，就是我們的家了。」', '<b>恭喜通關！手機版六關故事到這裡完結，謝謝你一路帶著大家走過來。</b>', '可以留下來把暖泉谷蓋滿，或從 ☰ 世界地圖重玩任何一關。'], '繼續蓋暖泉谷');
   }
 
   // ---- 開場動畫（跟第 2 關開場同一套）：白畫面淡入、上下黑邊，先生起石爐、再把營地一樣樣蓋起來 ----
