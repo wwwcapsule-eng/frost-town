@@ -421,7 +421,7 @@ if (save.stage === 4) stage4 = (() => {
     else if (st.fuel <= 0) at = '🔥 石爐熄了！丟泥炭或木板進去';
     else if (wolves.length) { at = '🐺 狼群來了（' + wolves.length + '）！弩砲塔和斧頭會打牠們'; cls = 'warn'; }
     else if (!st.done && st.b.grill && st.dis === 0 && st.waveT <= 10) { at = '🐺 狼群 ' + Math.ceil(st.waveT) + ' 秒後從東西兩側來'; cls = 'warn'; }
-    else if (st.done) at = '🚧 第 5 關還在準備——先把窯和泥炭田排好水、把城鎮蓋大吧';
+    else if (st.done) at = '🧳 過關了！☰ 世界地圖可以出發去第 5 關，或留在這裡把窯和泥炭田排好水、把城鎮蓋大';
     else if (st.goal >= GOALS.length - 1 && !selfSufficient()) { at = '📋 還缺：' + lacks().join('、'); cls = 'warn'; }
     const key = at + cls; if (key !== shownAlert) { shownAlert = key; $('alert').textContent = at; $('alert').className = cls; $('alert').style.display = at ? 'block' : 'none'; }
     // 格子標籤：最近的一格顯示完整（名稱、花費、說明），其他只顯示小價錢，才不會互相蓋住
