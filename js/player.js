@@ -178,7 +178,7 @@ let coinCd = 0;
 const sfx = {
   chop: () => beep(170, 0.09, 'square', 0.05, 0.5),
   coin: () => { if (coinCd > 0) return; coinCd = 0.05; beep(1100, 0.07, 'triangle', 0.05, 1.6); },
-  unlock: () => { beep(523, 0.12, 'triangle', 0.1); setTimeout(() => beep(784, 0.2, 'triangle', 0.1), 110); try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} },
+  unlock: () => { beep(523, 0.12, 'triangle', 0.1); setTimeout(() => beep(784, 0.2, 'triangle', 0.1), 110); try { navigator.userActivation?.hasBeenActive !== false && navigator.vibrate && navigator.vibrate(60); } catch (e) {} },
 };
 const isTouch = matchMedia('(pointer: coarse)').matches;
 let hintOn = save.cash === 0 && !save.bag && !save.axe;
