@@ -83,7 +83,9 @@ const waypoint = (() => {
     if (S.store.stone < N.stone) return src('stone'); if (S.store.coal < N.coal) return src('coal'); if (S.store.smoked < N.smoked) return src(lv < 5 ? 'meat' : 'stone'); if (st.pop < N.pop) return people(N.pop); return null;
   }
   function target() {
-    const S = cur(); if (!S || S.state.done || S.state.dis > 1 || (S.wolves && S.wolves.length)) return null;   // 天災、打狼的時候不插嘴
+    const S = cur(); if (!S || S.state.done || S.state.dis > 1) return null;                    // 天災的時候不插嘴
+    // v1.59c：打狼的時候只指「離你還很遠的狼」（紅色）。砲塔被咬壞那一側，狼會在畫面外一直啃房子，狼沒打完整個營地都不會自己修
+    if (S.wolves && S.wolves.length) { const w = near(S.wolves); return w && D(w.x, w.z) > 9 && hero.hp > 45 ? { x: w.x, z: w.z, foe: true } : null; }
     return S === stage1 ? goal1(S) : goal3(S);
   }
   // 圍欄裡外不同邊就先指向門
@@ -98,8 +100,9 @@ const waypoint = (() => {
   function step(dt) {
     const S = cur(); if (!S) return;
     T += dt; if ((calcT -= dt) <= 0) { calcT = 0.25; const q = camMode.on || plan.on ? null : target(), key = q ? Math.round(q.x) + ',' + Math.round(q.z) : ''; if (key === lastKey || ++hang > 1) { goal = q; lastKey = key; hang = 0; } }   // 目的地換了要連續兩次一樣才跟著換，不會左右跳
-    const d = goal ? D(goal.x, goal.z) : 0, on = !!goal && d > 1.6; guide.visible = on;
-    if (on) { guide.position.set(goal.x, 3 + Math.abs(Math.sin(T * 4)) * 0.6, goal.z); guide.rotation.y += dt * 3; }
+    const d = goal ? D(goal.x, goal.z) : 0, on = !!goal && d > 1.6; guide.visible = on && !goal.foe;
+    if (on) chev.children[1].material.color.setHex(goal.foe ? 0xff4a36 : 0xffc400);
+    if (guide.visible) { guide.position.set(goal.x, 3 + Math.abs(Math.sin(T * 4)) * 0.6, goal.z); guide.rotation.y += dt * 3; }
     show += ((on && d > 6 ? 1 : 0) - show) * Math.min(1, dt * 6); chev.visible = show > 0.05; if (!chev.visible || !goal) return;
     const v = viaGate(S, goal), a = Math.atan2(v.x - player.position.x, v.z - player.position.z), r = 2.0 + Math.sin(T * 5) * 0.18;
     chev.position.set(player.position.x + Math.sin(a) * r, player.position.y + 0.12, player.position.z + Math.cos(a) * r); chev.rotation.y = a + Math.PI; chev.children.forEach(m => { m.material.opacity = show; });

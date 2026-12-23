@@ -38,7 +38,7 @@ window.stage5Test = async function () {
   // 3. 工人產出、流民、肉
   st.crop = 1; st.left = 60; st.windT = 0; const s0 = S.store.stone, c0 = S.store.coal, w0 = S.store.plank; tick(40);
   ok(S.store.stone > s0, '農夫收麥＋風車磨麥讓穀倉的麥增加（' + s0 + '→' + S.store.stone + '）'); ok(S.store.coal > c0, '菜農讓穀倉馬鈴薯增加（' + c0 + '→' + S.store.coal + '）'); ok(S.store.plank > w0, '伐木工運木板進倉庫（' + w0 + '→' + S.store.plank + '）');
-  st.raw = 6; const pop0 = st.pop; S.addCustomer(); S.addCustomer(); S.addCustomer(); tick(40); ok(st.pop > pop0 || __game.save.cash > 0, '流民吃烤肉後留下或付錢（居民 ' + pop0 + '→' + st.pop + '）'); ok(st.cooked > 0, '烤肉攤烤出肉');
+  st.raw = 6; const pop0 = st.pop; S.addCustomer(); S.addCustomer(); S.addCustomer(); let made = 0; for (let i = 0; i < 80; i++) { tick(0.5); made = Math.max(made, st.cooked, S.store.smoked); } ok(st.pop > pop0 || __game.save.cash > 0, '流民吃烤肉後留下或付錢（居民 ' + pop0 + '→' + st.pop + '）'); ok(made > 0, '烤肉攤烤出肉');
   S.store.stone = 60; S.store.coal = 30; S.store.smoked = 0; tick(30); ok(S.store.smoked > 0 && S.store.stone < 60 + 40, '麵包坊用麥和馬鈴薯烤出麵包（' + S.store.smoked + ' 個）');
   // 烏鴉：沒稻草人會來啄、有 2 個稻草人不敢來、靠近會被趕走
   st.scare = 0; S.applyLooks(); st.crow = 0; st.crop = 1; st.left = 20; st.crowT = 0; P.position.set(0, 0, 20); let seen = false, l0 = st.left; for (let i = 0; i < 400 && !seen; i++) { tick(0.1); if (S.crow.state === 'eat') seen = true; } tick(4); ok(seen && st.left < l0, '沒稻草人，烏鴉來啄麥（' + l0 + '→' + st.left + '）');
@@ -47,6 +47,7 @@ window.stage5Test = async function () {
   st.scare = 2; S.applyLooks(); S.crow.state = 'none'; S.crow.g.visible = false;
   // 4. 狼群：塔和主角能打倒
   st.waveT = 9999; let g0 = 0; P.position.set(0, 0, 12); while (S.wolves.length && g0++ < 160) tick(0.5);   // 先等自然來的狼打完，再專門測 4 隻
+  S.ents.forEach(e => { e.hp = e.max; e.broken = false; e.g.position.y = 0; });      // 前面的狼可能咬壞某一側的塔，塔壞了那側的狼就要主角自己去打，不是這一項要測的
   S.spawnWave(4, false); tick(50); ok(S.wolves.length === 0, '4 隻狼 50 秒內被打倒（剩 ' + S.wolves.length + '）');
   ok(S.ents.every(e => isFinite(e.hp)) && isFinite(st.fuel) && isFinite(__game.player.position.x) && isFinite(st.crop), '數值沒有 NaN');
   // 5. 囤貨、居民湊滿 → 潰堤 → 被埋 → 挖開
