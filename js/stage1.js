@@ -299,6 +299,8 @@ const stage1 = (() => {
 
   // ---- 每一格 ----
   const dist = (a, x, z) => Math.hypot(a.x - x, a.z - z);
+  // 方形建築擋路：推到最近的邊（v1.58。以前是「不准動」，人站在格子中間付完錢、房子蓋在身上就整個卡死，要重新整理）
+  const outBox = (x, z, cx, cz, w, d) => { const a = x - cx, b = z - cz, ox = w - Math.abs(a), oz = d - Math.abs(b); if (ox <= 0 || oz <= 0) return [x, z]; return ox < oz ? [cx + (a < 0 ? -w : w), z] : [x, cz + (b < 0 ? -d : d)]; };
   function step(dt) {
     undeclutter();
     if (cine) { cineStep(dt); return; }
@@ -317,8 +319,8 @@ const stage1 = (() => {
       if (onFence(nx, nz)) { if (!onFence(nx, pz)) nz = pz; else if (!onFence(px, nz)) nx = px; else { nx = px; nz = pz; } }
       for (const o of igloos) { const d = Math.hypot(nx - o.x, nz - o.z); if (d < IG.hit && d > 0) { nx = o.x + (nx - o.x) / d * IG.hit; nz = o.z + (nz - o.z) / d * IG.hit; } }
       for (const b of banks) if (b.alive) { const d = Math.hypot(nx - b.x, nz - b.z); if (d < 1.4 && d > 0) { nx = b.x + (nx - b.x) / d * 1.4; nz = b.z + (nz - b.z) / d * 1.4; } }   // 雪堆是一堵雪牆，人進不去，站在旁邊用手挖
-      if (st.wh && Math.abs(nx - WH[0]) < 1.9 && Math.abs(nz - WH[1]) < 1.5) { nx = px; nz = pz; }
-      if (st.stall) { const sx = Math.abs(nx - STALL[0]), sz = Math.abs(nz - STALL[1]); if (sx < 1.8 && sz < 1.1) { nx = px; nz = pz; } }   // 烤魚攤本體不能穿
+      if (st.wh) [nx, nz] = outBox(nx, nz, WH[0], WH[1], 1.9, 1.5);
+      if (st.stall) [nx, nz] = outBox(nx, nz, STALL[0], STALL[1], 1.8, 1.1);   // 烤魚攤本體不能穿
       const df = Math.hypot(nx - FIRE[0], nz - FIRE[1]); if (df < 0.9 && df > 0) { nx = FIRE[0] + (nx - FIRE[0]) / df * 0.9; nz = FIRE[1] + (nz - FIRE[1]) / df * 0.9; }
       for (const t of forest) if (t.alive) { const d = Math.hypot(nx - t.x, nz - t.z); if (d < 0.7 && d > 0) { nx = t.x + (nx - t.x) / d * 0.7; nz = t.z + (nz - t.z) / d * 0.7; } }
       player.position.x = nx; player.position.z = nz; player.rotation.y = Math.atan2(mx, mz); walk += dt * 12;
@@ -595,7 +597,7 @@ const stage1 = (() => {
   };
   S.spots = [[0, 12], WH, WHUP, BAGUP, FIRE, AXEPAD, STALL, RAWPAD, STALLUP, FISHUP, ...HOLES, [0, -7.5], BANKS[0], BANKS[BANKS.length - 1], HILL, TWIGS[0], TWIGS[1], SLOTS[0], SLOTS[3], QUEUE[1]];   // layout-check 讓主角走過去看的位置
   S.state = st; S.addResident = addResident; S.addCustomer = addCustomer; S.buildIgloo = buildIgloo; S.bag = bag; S.folks = folks; S.igloos = igloos; S.banks = banks; S.forest = forest; S.twigs = twigs; S.queue = queue; S.stallG = stallG;
-  S.step = step; S.depart = depart;
+  S.step = step; S.depart = depart; S.paid = id => id === 'stall' ? stallPaid : id === 'wh' ? whPaid : id === 'igloo' ? { w: 0, b: pad.userData.paid } : id === 'axe0' ? { w: axePad.userData.paid, b: 0 } : UPS.find(u => u.k === id).paid; S.price = price;   // 給 tools/autoplay1.js 看還差多少
   S.enter = () => {
     S.on = true; undeclutter();                                    // 先把「被避讓藏起來的標籤」放回去再一起藏，不然之後 undeclutter 會把它們叫回來
     scene.children.slice().forEach(o => { if (!(o.isLight || o === player || o.isPoints || o === sun.target)) o.visible = false; });

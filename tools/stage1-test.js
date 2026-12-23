@@ -15,6 +15,8 @@ window.stage1Test = async function () {
   const ig0 = st.igloos;
   for (let r = 0; r < 6 && st.igloos < 4; r++) { const [bx, bz] = bankAt(); at(bx, bz, 14); at(-11, -0.5, 8); at(11, -0.5, 8); at(-11, 16.5, 8); at(11, 16.5, 8); }
   ok(st.igloos > ig0, '挖冰磚後蓋得出冰屋（' + ig0 + '→' + st.igloos + '）');
+  // v1.58：站在格子正中間付完錢、房子蓋在身上時，要走得出來（以前會整個卡死）
+  for (const [n, x, z] of [['烤魚攤', 0, 15.6]].concat(st.wh ? [['冰窖', -4.8, 4.2]] : [])) { P.position.set(x, 0, z); joy.x = 0; joy.y = 1; tick(1.5); joy.x = joy.y = 0; ok(Math.hypot(P.position.x - x, P.position.z - z) > 1, '站在' + n + '正中間走得出來'); }
   // 2. 釣魚 → 送魚（居民要等流民排隊吃完才增加，最後再檢查）
   const pop0 = st.pop; st.axe = true;
   for (let r = 0; r < 4; r++) { at(0, -8.6, 15); at(-3.5, 15.6, 8); }
