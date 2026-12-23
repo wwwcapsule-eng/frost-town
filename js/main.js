@@ -62,7 +62,7 @@ const GOALS = PRO ? [ // 正式關：建築要自己用規劃模式選位置，�
   { t: () => '再蓋 🪨 石屋，居民到 ' + LEVELS[3].need + ' 升城市（' + population() + '/' + LEVELS[3].need + '）', done: () => save.level >= 3 },
   { t: () => '城市的新玩法（大暴雪、市集）製作中，繼續擴張吧！', done: () => false },
 ] : [
-  { t: () => '升級任意 3 個項目（' + Math.min(save.buys, 3) + '/3）', done: () => save.buys >= 3 },
+  { t: () => '砍樹送🪵鋸木廠換錢，走到有價錢的格子升級 3 次（' + Math.min(save.buys, 3) + '/3）', done: () => save.buys >= 3 },
   { t: () => '揹 ' + CFG.whLogs + ' 根木頭蓋📦倉庫（建築要用倉庫的🪵木頭蓋）', done: () => !!save.wh },
   { t: () => '升級營火，擴大領地', done: () => save.territory >= 1 },
   { t: () => '開拓東邊，打開新場地', done: () => !!save.east },
@@ -113,6 +113,15 @@ function updateAlert() {
 
 // 建築：被打會晃、血量存檔、揹木頭靠近就修、全部被拆光就失敗
 let fixCd = 0, gameOver = false;
+// v1.59：建築全被拆光時，不用整關重來（以前按「重新開始」會清掉這一關全部進度）：火種還在，建築修回一半、熊退走、錢少一半，居民和升級都留著
+function standUp() {
+  gameOver = false; $('lose').style.display = 'none';
+  buildings.forEach(b => { b.hp = CFG.buildHp * 0.5; b.pend = 0; }); gate.hp = CFG.gateHp * 0.6; gate.raidT = CFG.raidFirst;
+  bears.forEach(b => { if (b.aggro) { b.aggro = b.hunting = false; [b.x, b.z] = bearSpot(); } });
+  if (horde.wave || horde.warn > 0) { horde.wave = 0; horde.gap = 0; horde.warn = CFG.hordeWarn * 2; }   // 獸潮失守：給兩倍時間準備，再來一次
+  furnace.fuel = Math.max(furnace.fuel, 50); save.cash = Math.floor(save.cash / 2); player.position.set(0, 0, 2); hero.hp = CFG.playerHp; writeSave();
+  toast('🔥 火種還在！大家把營地重新搭起來了');
+}
 function updateBuildings(dt) {
   fixCd -= dt;
   for (const b of buildings) {
@@ -237,11 +246,11 @@ const HIDE_PLAN_BTN = true;
 let inkT = 0;
 function step(dt) {
   if (gameOver || paused) return;
-  if (typeof stage1 !== 'undefined' && stage1.on) { stage1.step(dt); return; }   // v1.16 第 1 關冰湖營地
-  if (typeof stage3 !== 'undefined' && stage3.on) { stage3.step(dt); return; }   // v1.35 第 3 關石器村莊
-  if (typeof stage6 !== 'undefined' && stage6.on) { stage6.step(dt); return; }   // v1.53 第 6 關暖泉谷
-  if (typeof stage5 !== 'undefined' && stage5.on) { stage5.step(dt); return; }   // v1.52 第 5 關下游平原
-  if (typeof stage4 !== 'undefined' && stage4.on) { stage4.step(dt); return; }   // v1.51 第 4 關河谷磚村
+  if (typeof stage1 !== 'undefined' && stage1.on) { stage1.step(dt); if (typeof waypoint !== 'undefined') waypoint.step(dt); return; }   // v1.16 第 1 關冰湖營地
+  if (typeof stage3 !== 'undefined' && stage3.on) { stage3.step(dt); if (typeof waypoint !== 'undefined') waypoint.step(dt); return; }   // v1.35 第 3 關石器村莊
+  if (typeof stage6 !== 'undefined' && stage6.on) { stage6.step(dt); if (typeof waypoint !== 'undefined') waypoint.step(dt); return; }   // v1.53 第 6 關暖泉谷
+  if (typeof stage5 !== 'undefined' && stage5.on) { stage5.step(dt); if (typeof waypoint !== 'undefined') waypoint.step(dt); return; }   // v1.52 第 5 關下游平原
+  if (typeof stage4 !== 'undefined' && stage4.on) { stage4.step(dt); if (typeof waypoint !== 'undefined') waypoint.step(dt); return; }   // v1.51 第 4 關河谷磚村
   if (cine2) { cine2Step(dt); return; }
   if (save.arrive && save.stage === 2 && !intro) startIntro();
   if (intro) { introStep(dt); return; }

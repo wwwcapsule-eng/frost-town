@@ -8,8 +8,8 @@ const stage3 = (() => {
   const CF = {
     cap: 10, burn: 0.26, coalFuel: 30, plankFuel: 12, arrive: 14, pay: 6, queueMax: 3, baseBeds: 6, houseBeds: 6, rockT: 0.6, mineT: 0.6, treeHp: 3, treeLogs: 3, treeRe: 40, hareRe: 25,
     storeCap: [80, 160, 240], grillMax: [6, 10, 14], grillT: [0.9, 0.6, 0.4], smokeT: [4, 2.8, 1.8], sledLoad: [3, 5, 8], mul: [1, 1.5, 2], towerGap: [1.4, 1.0, 0.7], towerRange: [11, 12.5, 14.5],
-    wolfHp: 12, wolfDmg: 5, kingHp: 160, kingDmg: 16, waveGap: 80, warn: 20, avaWaves: 3, avaT: 12, retry: 30, bldHp: 100,
-    need: { houses: 5, pop: 30, towers: 4, ups: 8, fuel: 50, smoked: 20, stone: 60, coal: 30 },
+    wolfHp: 12, wolfDmg: 5, kingHp: 160, kingDmg: 16, waveGap: 90, warn: 20, avaWaves: 3, avaT: 12, retry: 30, bldHp: 100,
+    need: { houses: 5, pop: 30, towers: 4, ups: 8, fuel: 50, smoked: 16, stone: 60, coal: 30 },
   };
   const st0 = { fuel: 90, pop: 5, bagLv: 0, axeLv: 0, store: { plank: 24, stone: 0, coal: 10, smoked: 0 }, raw: 0, cooked: 0, goal: 0, dis: 0, disT: 0, retryT: 0, arriveT: 6, wave: 0, waveT: 70, done: false, buried: false, tw: 2,
     b: { quarry: 0, mine: 0, wh: 0, grill: 0, smoke: 0, sled: 0, houses: 0 },
@@ -180,7 +180,7 @@ const stage3 = (() => {
   const mkPad = def => {
     const g = makePad(def.x, def.z, def.up ? 2.6 : 2.2, def.up ? 0x9fe870 : def.hire ? 0x7fc8ff : 0xffd34d, def.icon, true); root.add(g);
     const l = makeLabel(320, 180); l.scale.set(3.2, 1.8, 1); l.position.set(def.x, 1.9, def.z); root.add(l);
-    const p = Object.assign({ g, l, paid: {}, t: 0, vis: false }, def); pads.push(p); return p;
+    g.visible = false; const p = Object.assign({ g, l, paid: {}, t: 0, vis: false }, def); pads.push(p); return p;
   };
   const RATE = { plank: 2, stone: 3, coal: 3 };   // 錢補材料的匯率（作者 10/29：錢一開始也要能買建築）
   const costSum = c => Object.values(c).reduce((a, b) => a + b, 0);
@@ -201,8 +201,9 @@ const stage3 = (() => {
   TOWERS.forEach(([x, z], k) => { if (k < 2) return; mkPad({ id: 'tower' + k, x, z, icon: '🏹', name: () => '蓋弩砲塔', cost: () => ({ plank: 20 + 10 * (k - 2), stone: 10 + 10 * (k - 2) }), show: () => st.b.wh && k === st.tw && st.dis === 0, fx: () => '自動射狼和熊', owner: 'tower' + k,
     buy: () => { st.tw = k + 1; applyLooks(); sparkleAt(x, z); sfx.unlock(); toast('🏹 弩砲塔蓋好了！'); } }); });
   // 升級（每項最多 Lv3，要兩次）；錢不用在升級上，用建築材料（企劃 11.3）
+  // v1.58：石爐升級格就在丟柴的位置旁邊，前段走過去加火會被它把石材、煤吸走 → 到「升級」那一步才出現
   const UPS = [
-    { k: 'stove', icon: '🔥', name: '石爐', pos: PADP.stoveF, ok: () => true, cost: [{ stone: 30, coal: 10 }, { stone: 60, coal: 30 }], fx: ['燒得更慢、暖光變大、煙囪加高', '燒得更慢、暖光再大、插金旗'] },
+    { k: 'stove', icon: '🔥', name: '石爐', pos: PADP.stoveF, ok: () => st.goal >= 7 || st.b.smoke > 0 || st.up.stove > 0, cost: [{ stone: 30, coal: 10 }, { stone: 60, coal: 30 }], fx: ['燒得更慢、暖光變大、煙囪加高', '燒得更慢、暖光再大、插金旗'] },
     { k: 'quarry', icon: '🪨', name: '採石場', pos: PADP.quarryR, ok: () => st.b.quarry, cost: [{ plank: 20, stone: 10 }, { plank: 40, stone: 30 }], fx: ['敲石 ×1.5、加木階梯', '敲石 ×2、起重木架'] },
     { k: 'mine', icon: '⛏️', name: '礦車', pos: PADP.mineR, ok: () => st.b.mine, cost: [{ plank: 20, stone: 10 }, { plank: 40, stone: 30 }], fx: ['挖煤 ×1.5、多一台礦車', '挖煤 ×2、坑口加支柱和燈'] },
     { k: 'wh', icon: '📦', name: '倉庫', pos: PADP.whF, ok: () => st.b.wh, cost: [{ stone: 20, plank: 20 }, { stone: 40, plank: 40 }], fx: ['每樣存 160、建築變大加箱子', '每樣存 240、屋頂插金旗'] },
@@ -301,16 +302,17 @@ const stage3 = (() => {
     const want = Math.min(st.pop, 12);
     while (folks.length < want) { const g = makePerson(folks.length), a = Math.random() * 6.28, r = 3 + Math.random() * 2; g.position.set(FIRE[0] + Math.sin(a) * r, 0, FIRE[1] + Math.cos(a) * r); folks.push({ g, t: Math.random() * 4, goal: null }); }
   }
+  const arriveGap = () => Math.max(5, (CF.arrive - 1.5 * st.b.houses) * (st.up.grill >= 2 ? 0.7 : 1));   // v1.58：房子越多、流民來得越勤（14 秒 → 5 秒），後半不用乾等人
   function addCustomer() { const g = makePerson(st.pop + queue.length + 5); g.position.set(0, 0, RC.z1 + 4); queue.push({ g, state: 'walk' }); }
   function updatePeople(dt) {
     for (const f of folks) { f.t -= dt; if (!f.goal || f.t <= 0) { const a = Math.random() * 6.28, r = 2.8 + Math.random() * 2.4; f.goal = [FIRE[0] + Math.sin(a) * r, FIRE[1] + Math.cos(a) * r]; f.t = 4 + Math.random() * 5; } walkTo(f.g, f.goal[0], f.goal[1], dt, 1.2); }
     // 流民：有烤肉（或肉乾）、石爐沒熄，每 14 秒（烤肉攤升到 Lv3 變 9 秒）從南門走來排隊
-    if (st.b.grill && (st.cooked > 0 || store.smoked > 0) && st.fuel > 0 && st.dis !== 2 && queue.length < CF.queueMax && (st.arriveT -= dt) <= 0) { st.arriveT = st.up.grill >= 2 ? 9 : CF.arrive; addCustomer(); toast('👣 流民聞到肉香，從南門走過來了'); }
+    if (st.b.grill && (st.cooked > 0 || store.smoked > 0) && st.fuel > 0 && st.dis !== 2 && queue.length < CF.queueMax && (st.arriveT -= dt) <= 0) { st.arriveT = arriveGap(); addCustomer(); toast('👣 流民聞到肉香，從南門走過來了'); }
     queue.forEach((c, k) => {
       const g = c.g, q = QUEUE[Math.min(k, QUEUE.length - 1)];
       if (c.state === 'walk') { if (routeTo(g, q[0], q[1], dt)) c.state = 'wait'; }
       else if (c.state === 'wait') { walkTo(g, q[0], q[1], dt); g.rotation.y = Math.PI; if (k === 0 && (st.cooked > 0 || store.smoked > 0) && Math.hypot(g.position.x - QUEUE[0][0], g.position.z - QUEUE[0][1]) < 0.5) { if (st.cooked > 0) st.cooked--; else store.smoked--; c.state = 'eat'; c.t = 1.0; } }
-      else if (c.state === 'eat') { g.position.y = 0; if ((c.t -= dt) <= 0) { if (st.pop < beds()) { st.pop++; c.state = 'stay'; toast('🏠 吃飽了，留下來當居民！居民 ' + st.pop + '/' + beds()); } else { save.cash += CF.pay; floatText('+💵' + CF.pay, g.position.x, g.position.z, '#ffd34d'); sfx.coin(); c.state = 'leave'; toast('💵 沒有空床，付了 ' + CF.pay + ' 元走了——蓋石屋才留得住人'); } } }
+      else if (c.state === 'eat') { g.position.y = 0; if ((c.t -= dt) <= 0) { if (st.pop < beds()) { st.pop++; c.state = 'stay'; toast('🏠 吃飽了，留下來當居民！居民 ' + st.pop + '/' + beds()); } else { save.cash += CF.pay; floatText('+💵' + CF.pay, g.position.x, g.position.z, '#ffd34d'); sfx.coin(); c.state = 'leave'; if (bedHintT <= 0) { bedHintT = 45; toast('💵 沒有空床，付了 ' + CF.pay + ' 元走了——蓋石屋才留得住人'); } } } }
       else if (c.state === 'leave') { if (routeTo(g, 0, RC.z1 + 6, dt) || g.position.z > RC.z1 + 5) c.state = 'gone'; }
     });
     for (let i = queue.length - 1; i >= 0; i--) { const c = queue[i]; if (c.state === 'stay') { queue.splice(i, 1); folks.push({ g: c.g, t: 0, goal: null }); } else if (c.state === 'gone') { root.remove(c.g); queue.splice(i, 1); } }
@@ -375,6 +377,8 @@ const stage3 = (() => {
 
   // ---- 目標列（11 步，完成給 10×步數 的獎金）、自給自足條件 ----
   const N = CF.need;
+  // v1.58：後段目標拆細（原本一步要 8～17 分鐘），舊存檔的步數搬到新的位置；已經做到的會自動跳過
+  if (!st.gv) { st.gv = 2; if (st.goal >= 11) st.goal = 14; else if (st.goal === 10) st.goal = 11; }
   const GOALS = [
     [() => '🪨 走出北門到山腳，用 🪵20 蓋採石場（缺木板可用錢補），站在岩壁前就會自動敲石頭', () => st.b.quarry],
     [() => '🏠 揹石材蓋第 1 間石屋（🪨 10），居民才住得下', () => st.b.houses >= 1],
@@ -385,8 +389,11 @@ const stage3 = (() => {
     [() => '🏹 雇獵人，居民到 12（' + st.pop + '/12）', () => st.hire.hunter >= 1 && st.pop >= 12],
     [() => '⬆️ 升級任意 3 項（綠色大格）（' + Math.min(3, upN()) + '/3）', () => upN() >= 3],
     [() => '🥓 蓋燻肉坊（🪵 30＋🪨 10），倉庫囤肉乾 ' + N.smoked + '（' + store.smoked + '/' + N.smoked + '）', () => st.b.smoke && store.smoked >= N.smoked],
-    [() => '🏹 弩砲塔 4 座（' + st.tw + '/4）、石屋 ' + N.houses + ' 間（' + st.b.houses + '/' + N.houses + '）、居民 ' + N.pop + '（' + st.pop + '/' + N.pop + '）', () => st.tw >= 4 && st.b.houses >= N.houses && st.pop >= N.pop],
-    [() => '🪨 倉庫囤石材 ' + N.stone + '（' + store.stone + '）、煤 ' + N.coal + '（' + store.coal + '），升級共 ' + N.ups + ' 次（' + upN() + '）', () => store.stone >= N.stone && store.coal >= N.coal && upN() >= N.ups],
+    [() => '🏹 弩砲塔 ' + N.towers + ' 座（' + st.tw + '/' + N.towers + '），東西兩側都要有塔', () => st.tw >= N.towers],
+    [() => '🏠 石屋 3 間（' + st.b.houses + '/3）、居民 18（' + st.pop + '/18）：房子越多，流民來得越勤', () => st.b.houses >= 3 && st.pop >= 18],
+    [() => '⬆️ 升級共 ' + N.ups + ' 次（' + upN() + '/' + N.ups + '）：先升會用到的，貴的可以晚點', () => upN() >= N.ups],
+    [() => '🏠 石屋 ' + N.houses + ' 間（' + st.b.houses + '/' + N.houses + '）、居民 ' + N.pop + '（' + st.pop + '/' + N.pop + '）', () => st.b.houses >= N.houses && st.pop >= N.pop],
+    [() => '🪨 倉庫囤石材 ' + N.stone + '（' + store.stone + '）、煤 ' + N.coal + '（' + store.coal + '）：雇採石工、礦工會自己送來', () => store.stone >= N.stone && store.coal >= N.coal],
     [() => '🔥 石爐保持 ' + N.fuel + '% 以上（現在 ' + Math.round(st.fuel) + '%），雪崩就會來！', () => false],
   ];
   const lacks = () => [!st.b.quarry && '🪨 採石場', !st.b.mine && '⛏️ 煤礦', !st.b.wh && '📦 倉庫', !st.b.grill && '🍖 烤肉攤', !st.b.smoke && '🥓 燻肉坊', !st.b.sled && '🛷 雪橇站', st.hire.hunter < 1 && '🏹 獵人', st.hire.sled < 1 && '🛷 雪橇夫',
@@ -425,7 +432,7 @@ const stage3 = (() => {
     // 格子標籤：最近的一格顯示完整（名稱、花費、說明），其他只顯示小價錢，才不會互相蓋住
     let nearest = null, nd = 6.5; for (const p of pads) if (p.vis) { const d = Math.hypot(player.position.x - p.x, player.position.z - p.z); if (d < nd) { nd = d; nearest = p; } }
     for (const p of pads) {
-      p.l.visible = p.vis; if (!p.vis) continue; const c = p.cost(); if (!c) { p.l.visible = false; continue; } const parts = Object.keys(c).map(k => TYPES[k] + ' ' + Math.min(c[k], (p.paid[k] || 0) + have(k) + (RATE[k] ? Math.floor(save.cash / RATE[k]) : 0)) + '/' + c[k]).join('　');
+      p.l.visible = p.vis; if (!p.vis) continue; const c = p.cost(); if (!c) { p.l.visible = false; continue; } const parts = Object.keys(c).map(k => TYPES[k] + ' ' + Math.min(c[k], (p.paid[k] || 0) + have(k) + (RATE[k] ? Math.floor(cashFree() / RATE[k]) : 0)) + '/' + c[k]).join('　');
       if (p === nearest) { p.l.set([p.icon + ' ' + p.name(), parts, (p.fx ? p.fx() : '') + (Object.keys(c).some(k => RATE[k]) ? '（缺的用錢補）' : '')], '#ffe066', [34, 40, 24]); p.l.scale.set(3.2, 1.8, 1); p.l.position.y = 1.9; }
       else { p.l.set([p.icon + ' ' + p.name(), Object.keys(c).map(k => TYPES[k] + c[k]).join(' ')], '#ffe066', [30, 40]); p.l.scale.set(2.4, 1.3, 1); p.l.position.y = 0.9; }
     }
@@ -436,12 +443,21 @@ const stage3 = (() => {
   // ---- 每一格 ----
   const dist = (x, z, X, Z) => Math.hypot(x - X, z - Z);
   let intro = null, cine = null;
+  // v1.58：第 4～7 步要雇第 1 個工人和獵人，補材料時先把這筆錢留著，不會補到沒錢、只能乾等
+  const hirePrice = k => st.hire[k] ? 0 : HIRES.find(h => h.k === k).price[0];
+  const cashFree = () => Math.max(0, save.cash - (st.goal >= 3 && st.goal <= 6 ? hirePrice('sled') + hirePrice('hunter') : 0));
+  let keepT = 0, padX = 0, padZ = 0, moving = false, bedHintT = 0;
   function payPads(dt, X, Z) {
+    keepT -= dt; moving = Math.hypot(X - padX, Z - padZ) > dt * 1.5; padX = X; padZ = Z; bedHintT -= dt;
     for (const p of pads) {
       p.vis = p.show() && !intro; p.g.visible = p.vis; if (!p.vis) { p.paid = {}; continue; }
       const c = p.cost(), tot = costSum(c); p.g.fill.scale.y = Math.max(0.0001, costSum(p.paid) / tot);
-      if (dist(p.x, p.z, X, Z) > 1.5 || (p.t -= dt) > 0) continue; p.t = 0.18;
-      for (const k of Object.keys(c)) if ((p.paid[k] || 0) < c[k]) { if (takeRes(k)) { p.paid[k] = (p.paid[k] || 0) + 1; sfx.coin(); } else if (RATE[k] && save.cash >= RATE[k]) { save.cash -= RATE[k]; p.paid[k] = (p.paid[k] || 0) + 1; sfx.coin(); } break; }
+      const onPad = dist(p.x, p.z, X, Z) <= 1.5; p.on = onPad ? (p.on || 0) + dt : 0;
+      if (p.up && moving && p.on < 0.8) continue;                // v1.59b：升級格要停下來才付——只是路過不會把正要拿去蓋房子的材料吸走
+      if (!onPad || (p.t -= dt) > 0) continue; p.t = Math.min(0.18, 2.4 / tot);   // v1.58：整筆最多站 2.4 秒（原本一塊 0.18 秒，貴的升級要站 14 秒）
+     
+      for (const k of Object.keys(c)) if ((p.paid[k] || 0) < c[k]) { if (takeRes(k)) { p.paid[k] = (p.paid[k] || 0) + 1; sfx.coin(); } else if (RATE[k] && cashFree() >= RATE[k]) { save.cash -= RATE[k]; p.paid[k] = (p.paid[k] || 0) + 1; sfx.coin(); }
+        else if (RATE[k] && save.cash >= RATE[k] && keepT <= 0) { keepT = 6; toast('💵 這些錢先留著雇人，' + TYPES[k] + ' 要自己去採'); } break; }
       if (Object.keys(c).every(k => (p.paid[k] || 0) >= c[k])) { p.paid = {}; p.buy(); writeSave(); }
     }
   }
@@ -473,7 +489,7 @@ const stage3 = (() => {
   }
   function economy(dt, X, Z) {
     // 石爐：丟煤、木板加火（手上有）；倉庫蓋好後自動補
-    if (dist(X, Z, FIRE[0], FIRE[1]) < 2.4 && st.fuel < 99 && (fireT2 -= dt) <= 0) { fireT2 = 0.18; if (takeBag('coal')) { st.fuel = Math.min(100, st.fuel + CF.coalFuel); sfx.coin(); } else if (takeBag('plank')) { st.fuel = Math.min(100, st.fuel + CF.plankFuel); sfx.coin(); } }
+    if (dist(X, Z, FIRE[0], FIRE[1]) < 2.8 && st.fuel < (moving ? 60 : 99) && (fireT2 -= dt) <= 0) { fireT2 = 0.18; if (takeBag('coal')) { st.fuel = Math.min(100, st.fuel + CF.coalFuel); sfx.coin(); } else if (takeBag('plank')) { st.fuel = Math.min(100, st.fuel + CF.plankFuel); sfx.coin(); } }
     if (st.b.wh && st.fuel < 70 && store.coal > 0 && (feedT -= dt) <= 0) { feedT = 1.5; store.coal--; st.fuel = Math.min(100, st.fuel + CF.coalFuel); floatText('📦→🔥', FIRE[0] + 1, FIRE[1], '#ffd34d'); }
     // 倉庫門口：揹包的木板、石材、煤自動存進去
     const wr = whG.rotation.y, wzx = BLD.wh[0] + Math.sin(wr) * 2.6, wzz = BLD.wh[1] + Math.cos(wr) * 2.6;
@@ -493,8 +509,9 @@ const stage3 = (() => {
   }
   // 狼群：石爐沒熄、烤肉攤蓋好後，每 80 秒一群（3→5→7 隻），東西兩側衝進來
   function waves(dt) {
+    if (st.waveOn && !wolves.length) { st.waveOn = false; const g = 10 + 5 * Math.min(st.wave, 4); save.cash += g; toast('🐺 打退狼群了！獎金 +' + g + ' 元'); sfx.coin(); }   // v1.58：打贏要有回饋
     if (st.done || st.dis !== 0 || !st.b.grill || wolves.length) return;
-    if ((st.waveT -= dt) <= 0) { const n = 3 + 2 * Math.min(st.wave, 2); st.wave++; st.waveT = CF.waveGap; spawnWave(n, false); toast('🐺 狼群來了！弩砲塔、斧頭都能打牠們'); }
+    if ((st.waveT -= dt) <= 0) { const n = 3 + 2 * Math.min(st.wave, 2); st.wave++; st.waveOn = true; st.waveT = CF.waveGap; spawnWave(n, false); toast('🐺 狼群來了！弩砲塔、斧頭都能打牠們'); }
   }
   // 大雪崩：自給自足 → 預告 20 秒 → 3 波落雪紅圈（北半邊先、往南逼近；第 2 波熊王從東側來）→ 採石場、煤礦被埋 → 劇情卡
   const circleMat = new THREE.MeshBasicMaterial({ color: 0xff3b2e, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
@@ -571,6 +588,8 @@ const stage3 = (() => {
     if (t > k.end) { k.items.forEach(o => o.g.scale.set(o.sx, o.s, o.sx)); k.el.remove(); intro = null; }
   }
 
+  // 方形建築擋路：推到最近的邊（人站在裡面時也走得出來；v1.58）
+  const outBox = (x, z, cx, cz, w, d) => { const a = x - cx, b = z - cz, ox = w - Math.abs(a), oz = d - Math.abs(b); if (ox <= 0 || oz <= 0) return [x, z]; return ox < oz ? [cx + (a < 0 ? -w : w), z] : [x, cz + (b < 0 ? -d : d)]; };
   function step(dt) {
     undeclutter();
     if (intro) { introStep(dt); hudTxtT = 0; return; }
@@ -589,7 +608,7 @@ const stage3 = (() => {
       if (onFence(nx, nz)) { if (!onFence(nx, pz)) nz = pz; else if (!onFence(px, nz)) nx = px; else { nx = px; nz = pz; } }
       for (const e of ents) if (e.g.visible && e.key !== '採石場' && e.key !== '煤礦') { const d = Math.hypot(nx - e.x, nz - e.z), rr = e.r + 0.4; if (d < rr && d > 0) { nx = e.x + (nx - e.x) / d * rr; nz = e.z + (nz - e.z) / d * rr; } }
       for (const [k, b] of [['quarry', BLD.quarry], ['mine', BLD.mine]]) if (st.b[k] && !st['buried_' + k]) { if (Math.abs(nx - b[0]) < 3.6 && nz < b[1] + 1.4) { nz = Math.max(nz, b[1] + 1.4); } }   // 山壁：只能站在岩壁前
-      if (st.b.grill) { if (Math.abs(nx - BLD.grill[0]) < 1.9 && Math.abs(nz - BLD.grill[1]) < 1.2) { nx = px; nz = pz; } }
+      if (st.b.grill) [nx, nz] = outBox(nx, nz, BLD.grill[0], BLD.grill[1], 1.9, 1.2);
       if (Math.hypot(nx - BLD.tent[0], nz - BLD.tent[1]) < 1.7) { const d = Math.hypot(nx - BLD.tent[0], nz - BLD.tent[1]); nx = BLD.tent[0] + (nx - BLD.tent[0]) / d * 1.7; nz = BLD.tent[1] + (nz - BLD.tent[1]) / d * 1.7; }
       const df = Math.hypot(nx - FIRE[0], nz - FIRE[1]); if (df < 1.6 && df > 0) { nx = FIRE[0] + (nx - FIRE[0]) / df * 1.6; nz = FIRE[1] + (nz - FIRE[1]) / df * 1.6; }
       for (const t of forest) if (t.alive) { const d = Math.hypot(nx - t.x, nz - t.z); if (d < 0.7 && d > 0) { nx = t.x + (nx - t.x) / d * 0.7; nz = t.z + (nz - t.z) / d * 0.7; } }
@@ -641,7 +660,7 @@ const stage3 = (() => {
     return out;
   };
   S.spots = [[0, 12], [-8, 3.9], [8, 11], [-13, -9.9], [13, -9.9], [-19.8, -13], [19.8, -13], [-6.2, -13], [6.2, -13], [0, -9], [0, 13.2], [-3.5, 17], [3.5, 17], [-8, 15.6], [-8, 22.4], [4.7, 7.5], [-4.4, 7.5], [-4.2, -1.6], [4.2, -1.6], [-13.8, 11], [13.8, 11], [11, 13.5], [16, 6], [-15, 14], [0, 21.6]];
-  S.STAND = STAND; S.BLD = BLD; S.state = st; S.step = step; S.pads = pads; S.ents = ents; S.bag = bag; S.wolves = wolves; S.workers = workers; S.store = store; S.GOALS = GOALS; S.CF = CF; S.beds = beds; S.upN = upN; S.hudText = hudText; S.lacks = lacks; S.spawnWave = spawnWave; S.applyLooks = applyLooks; S.addWorkers = addWorkers; S.addBag = addBag; S.selfSufficient = selfSufficient; S.addCustomer = addCustomer; S.syncFolks = syncFolks; S.finish = finish; S.depart = depart; S.queue = queue; S.circles = circles; S.hares = hares;
+  S.STAND = STAND; S.BLD = BLD; S.state = st; S.step = step; S.pads = pads; S.ents = ents; S.bag = bag; S.wolves = wolves; S.workers = workers; S.store = store; S.GOALS = GOALS; S.CF = CF; S.beds = beds; S.upN = upN; S.hudText = hudText; S.lacks = lacks; S.cashFree = cashFree; S.spawnWave = spawnWave; S.applyLooks = applyLooks; S.addWorkers = addWorkers; S.addBag = addBag; S.selfSufficient = selfSufficient; S.addCustomer = addCustomer; S.syncFolks = syncFolks; S.finish = finish; S.depart = depart; S.queue = queue; S.circles = circles; S.hares = hares; S.forest = forest;
   S.enter = () => {
     S.on = true; undeclutter(); save.level = 0; save.territory = 0; resize();   // 第 3 關鏡頭跟第 1 關一樣的基準（不吃第 2 關的城市／領地等級加成）
     scene.children.slice().forEach(o => { if (!(o.isLight || o === player || o.isPoints || o === sun.target)) o.visible = false; });

@@ -33,7 +33,7 @@ const stage1 = (() => {
   const QUEUE = [[0, 18.8], [0, 20.2], [0, 21.6]];     // 烤魚攤前排隊的位置（往南門方向排）
   const mat = c => M(c), rackPacks = [];
   const bag = [], banks = [], twigs = [], holes = [], igloos = [], folks = [], forest = [], queue = [];
-  let axeHinted = false, walk = 0, saveT = 0, inkT = 0, shake = 0, hudTxtT = 0, fireT = 0, fireT2 = 0, padT = 0, digT = 0, chopT = 0, axeSpin = 0, shovT = 0, shovelOn = false, grillT = 0, depT = 0, stallPadT = 0, smokeT = 0;
+  let axeHinted = false, walk = 0, saveT = 0, inkT = 0, shake = 0, hudTxtT = 0, fireT = 0, fireT2 = 0, padT = 0, digT = 0, chopT = 0, axeSpin = 0, shovT = 0, shovelOn = false, grillT = 0, depT = 0, stallPadT = 0, smokeT = 0, bedHintT = 0;
   const ell = (m, rx, ry, rz, x, y, z, p = root) => { const o = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), m); o.scale.set(rx, ry, rz); o.position.set(x, y, z); p.add(o); return o; };
   let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;   // 固定亂數：每次森林長一樣
   const stallPaid = { w: 0, b: 0 };
@@ -299,6 +299,8 @@ const stage1 = (() => {
 
   // ---- 每一格 ----
   const dist = (a, x, z) => Math.hypot(a.x - x, a.z - z);
+  // 方形建築擋路：推到最近的邊（v1.58。以前是「不准動」，人站在格子中間付完錢、房子蓋在身上就整個卡死，要重新整理）
+  const outBox = (x, z, cx, cz, w, d) => { const a = x - cx, b = z - cz, ox = w - Math.abs(a), oz = d - Math.abs(b); if (ox <= 0 || oz <= 0) return [x, z]; return ox < oz ? [cx + (a < 0 ? -w : w), z] : [x, cz + (b < 0 ? -d : d)]; };
   function step(dt) {
     undeclutter();
     if (cine) { cineStep(dt); return; }
@@ -317,8 +319,8 @@ const stage1 = (() => {
       if (onFence(nx, nz)) { if (!onFence(nx, pz)) nz = pz; else if (!onFence(px, nz)) nx = px; else { nx = px; nz = pz; } }
       for (const o of igloos) { const d = Math.hypot(nx - o.x, nz - o.z); if (d < IG.hit && d > 0) { nx = o.x + (nx - o.x) / d * IG.hit; nz = o.z + (nz - o.z) / d * IG.hit; } }
       for (const b of banks) if (b.alive) { const d = Math.hypot(nx - b.x, nz - b.z); if (d < 1.4 && d > 0) { nx = b.x + (nx - b.x) / d * 1.4; nz = b.z + (nz - b.z) / d * 1.4; } }   // 雪堆是一堵雪牆，人進不去，站在旁邊用手挖
-      if (st.wh && Math.abs(nx - WH[0]) < 1.9 && Math.abs(nz - WH[1]) < 1.5) { nx = px; nz = pz; }
-      if (st.stall) { const sx = Math.abs(nx - STALL[0]), sz = Math.abs(nz - STALL[1]); if (sx < 1.8 && sz < 1.1) { nx = px; nz = pz; } }   // 烤魚攤本體不能穿
+      if (st.wh) [nx, nz] = outBox(nx, nz, WH[0], WH[1], 1.9, 1.5);
+      if (st.stall) [nx, nz] = outBox(nx, nz, STALL[0], STALL[1], 1.8, 1.1);   // 烤魚攤本體不能穿
       const df = Math.hypot(nx - FIRE[0], nz - FIRE[1]); if (df < 0.9 && df > 0) { nx = FIRE[0] + (nx - FIRE[0]) / df * 0.9; nz = FIRE[1] + (nz - FIRE[1]) / df * 0.9; }
       for (const t of forest) if (t.alive) { const d = Math.hypot(nx - t.x, nz - t.z); if (d < 0.7 && d > 0) { nx = t.x + (nx - t.x) / d * 0.7; nz = t.z + (nz - t.z) / d * 0.7; } }
       player.position.x = nx; player.position.z = nz; player.rotation.y = Math.atan2(mx, mz); walk += dt * 12;
@@ -355,6 +357,7 @@ const stage1 = (() => {
     // 枯枝（森林邊）
     for (const t of twigs) {
       if (!t.alive) { if ((t.t -= dt) <= 0) { t.alive = true; t.g.visible = true; } continue; }
+      if (st.axe && st.wh && st.fuel >= 50) continue;            // v1.59b：有斧頭、有冰窖後，火夠旺就不撿枯枝——枯枝不能存冰窖，揹包塞滿會砍不了樹也存不了
       if (dist(t, X, Z) < 1.1 && bag.length < capB()) { t.alive = false; t.g.visible = false; t.t = st.dis === 2 ? CFG1.twigReDis : CFG1.twigRe; addBag('twig'); sfx.coin(); }
     }
     // 斧頭：做好後自動砍近處的樹（用第 2 關的旋轉斧頭）
@@ -392,7 +395,7 @@ const stage1 = (() => {
       });
     }
     // 火堆旁：丟枯枝、木頭
-    if (Math.hypot(X - FIRE[0], Z - FIRE[1]) < 2.2 && bag.some(b => b.type === 'log' || b.type === 'twig')) {
+    if (Math.hypot(X - FIRE[0], Z - FIRE[1]) < 2.2 && (!moving || st.fuel < 60) && bag.some(b => b.type === 'log' || b.type === 'twig')) {   // v1.59b：火夠旺時路過不丟柴，停下來才丟
       if ((fireT2 -= dt) <= 0) {
         fireT2 = 0.15;
         if (takeBag('log')) { st.fuel = Math.min(100, st.fuel + CFG1.logFuel); sfx.coin(); }
@@ -418,10 +421,12 @@ const stage1 = (() => {
     }
     if (!st.axe) { axePad.fill.scale.y = Math.max(0.0001, axePad.userData.paid / CFG1.axePrice); axePad.visible = axeOn; }
     // 升級格：站上去用木頭（揹的、冰窖的）、冰磚付，付滿升一級（最多 Lv3）
+    bedHintT -= dt;
     UPS.forEach(u => {
       const lv = st.up[u.k], on = u.ok() && lv < 2 && st.dis === 0;
       if (u.k !== 'axe' || st.axe) { u.pad.visible = on; u.pad.fill.scale.y = on ? Math.max(0.0001, (u.paid.w + u.paid.b) / (u.cost[lv][0] + u.cost[lv][1])) : 0.0001; }
-      if (!on || Math.hypot(X - u.pos[0], Z - u.pos[1]) > 1.5 || (u.t = (u.t || 0) - dt) > 0) return;
+      const onPad = Math.hypot(X - u.pos[0], Z - u.pos[1]) <= 1.5; u.on = onPad ? (u.on || 0) + dt : 0; if (moving && u.on < 0.8) return;   // v1.59b：路過不吸材料，停下來才升級
+      if (!on || !onPad || (u.t = (u.t || 0) - dt) > 0) return;
       u.t = 0.2; const [w, b] = u.cost[lv];
       if (u.paid.w < w && takeWood()) { u.paid.w++; sfx.coin(); }
       else if (u.paid.b < b && (st.bricks > 0 ? (st.bricks--, true) : takeBag('brick'))) { u.paid.b++; sfx.coin(); }
@@ -474,7 +479,7 @@ const stage1 = (() => {
         if (k === 0 && st.cooked > 0 && Math.hypot(g.position.x - QUEUE[0][0], g.position.z - QUEUE[0][1]) < 0.5) { st.cooked--; c.state = 'eat'; c.t = 1.0; } }
       else if (c.state === 'eat') { g.position.y = 0; if ((c.t -= dt) <= 0) {
         if (st.pop < beds()) { st.pop++; c.state = 'stay'; toast('🏠 吃飽了，留下來當居民！人口 ' + st.pop + '/' + beds()); }
-        else { save.cash += CFG1.pay; floatText('+💵' + CFG1.pay, g.position.x, g.position.z, '#ffd34d'); sfx.coin(); c.state = 'leave'; toast('💵 沒有空床，付了 ' + CFG1.pay + ' 元走了——蓋冰屋才留得住人'); } } }
+        else { save.cash += CFG1.pay; floatText('+💵' + CFG1.pay, g.position.x, g.position.z, '#ffd34d'); sfx.coin(); c.state = 'leave'; if (bedHintT <= 0) { bedHintT = 45; toast('💵 沒有空床，付了 ' + CFG1.pay + ' 元走了——蓋冰屋才留得住人'); } } } }
       else if (c.state === 'leave') { if (routeTo(g, 0, RC.z1 + 6, dt) || g.position.z > RC.z1 + 5) c.state = 'gone'; }
     });
     for (let i = queue.length - 1; i >= 0; i--) {
@@ -595,7 +600,7 @@ const stage1 = (() => {
   };
   S.spots = [[0, 12], WH, WHUP, BAGUP, FIRE, AXEPAD, STALL, RAWPAD, STALLUP, FISHUP, ...HOLES, [0, -7.5], BANKS[0], BANKS[BANKS.length - 1], HILL, TWIGS[0], TWIGS[1], SLOTS[0], SLOTS[3], QUEUE[1]];   // layout-check 讓主角走過去看的位置
   S.state = st; S.addResident = addResident; S.addCustomer = addCustomer; S.buildIgloo = buildIgloo; S.bag = bag; S.folks = folks; S.igloos = igloos; S.banks = banks; S.forest = forest; S.twigs = twigs; S.queue = queue; S.stallG = stallG;
-  S.step = step; S.depart = depart;
+  S.step = step; S.CF = CFG1; S.GOALS = GOALS; S.SLOTS = SLOTS; S.ups = UPS; S.depart = depart; S.paid = id => id === 'stall' ? stallPaid : id === 'wh' ? whPaid : id === 'igloo' ? { w: 0, b: pad.userData.paid } : id === 'axe0' ? { w: axePad.userData.paid, b: 0 } : UPS.find(u => u.k === id).paid; S.price = price;   // 給 tools/autoplay1.js 看還差多少
   S.enter = () => {
     S.on = true; undeclutter();                                    // 先把「被避讓藏起來的標籤」放回去再一起藏，不然之後 undeclutter 會把它們叫回來
     scene.children.slice().forEach(o => { if (!(o.isLight || o === player || o.isPoints || o === sun.target)) o.visible = false; });
