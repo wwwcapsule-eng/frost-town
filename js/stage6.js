@@ -334,7 +334,7 @@ if (save.stage === 6) stage6 = (() => {
       const g = c.g, q = QUEUE[Math.min(k, QUEUE.length - 1)];
       if (c.state === 'walk') { if (routeTo(g, q[0], q[1], dt)) c.state = 'wait'; }
       else if (c.state === 'wait') { walkTo(g, q[0], q[1], dt); g.rotation.y = Math.PI; if (k === 0 && (st.cooked > 0 || store.smoked > 0) && Math.hypot(g.position.x - QUEUE[0][0], g.position.z - QUEUE[0][1]) < 0.5) { if (st.cooked > 0) st.cooked--; else store.smoked--; c.state = 'eat'; c.t = 1.0; } }
-      else if (c.state === 'eat') { g.position.y = 0; if ((c.t -= dt) <= 0) { if (st.pop < beds()) { st.pop++; c.state = 'stay'; toast('🏠 吃飽了，留下來當居民！居民 ' + st.pop + '/' + beds()); } else { save.cash += CF.pay; floatText('+💵' + CF.pay, g.position.x, g.position.z, '#ffd34d'); sfx.coin(); c.state = 'leave'; toast('💵 沒有空床，付了 ' + CF.pay + ' 元走了——蓋溫泉屋才留得住人'); } } }
+      else if (c.state === 'eat') { g.position.y = 0; if ((c.t -= dt) <= 0) { if (st.pop < beds()) { st.pop++; c.state = 'stay'; toast('🏠 吃飽了，留下來當居民！居民 ' + st.pop + '/' + beds()); } else { save.cash += CF.pay; floatText('+💵' + CF.pay, g.position.x, g.position.z, '#ffd34d'); sfx.coin(); c.state = 'leave'; if (bedHintT <= 0) { bedHintT = 45; toast('💵 沒有空床，付了 ' + CF.pay + ' 元走了——蓋溫泉屋才留得住人'); } } } }
       else if (c.state === 'leave') { if (routeTo(g, 0, RC.z1 + 6, dt) || g.position.z > RC.z1 + 5) c.state = 'gone'; }
     });
     for (let i = queue.length - 1; i >= 0; i--) { const c = queue[i]; if (c.state === 'stay') { queue.splice(i, 1); folks.push({ g: c.g, t: 0, goal: null }); } else if (c.state === 'gone') { root.remove(c.g); queue.splice(i, 1); } }
@@ -469,13 +469,15 @@ if (save.stage === 6) stage6 = (() => {
   // v1.58：第 4～7 步要雇第 1 個工人和獵人，補材料時先把這筆錢留著，不會補到沒錢、只能乾等
   const hirePrice = k => st.hire[k] ? 0 : HIRES.find(h => h.k === k).price[0];
   const cashFree = () => Math.max(0, save.cash - (st.goal >= 3 && st.goal <= 6 ? hirePrice('sled') + hirePrice('hunter') : 0));
-  let keepT = 0;
+  let keepT = 0, padX = 0, padZ = 0, moving = false, bedHintT = 0;
   function payPads(dt, X, Z) {
-    keepT -= dt;
+    keepT -= dt; moving = Math.hypot(X - padX, Z - padZ) > dt * 1.5; padX = X; padZ = Z; bedHintT -= dt;
     for (const p of pads) {
       p.vis = p.show() && !intro; p.g.visible = p.vis; if (!p.vis) { p.paid = {}; continue; }
       const c = p.cost(), tot = costSum(c); p.g.fill.scale.y = Math.max(0.0001, costSum(p.paid) / tot);
-      if (dist(p.x, p.z, X, Z) > 1.5 || (p.t -= dt) > 0) continue; p.t = Math.min(0.18, 2.4 / tot);   // v1.58：整筆最多站 2.4 秒（原本一塊 0.18 秒，貴的升級要站 14 秒）
+      const onPad = dist(p.x, p.z, X, Z) <= 1.5; p.on = onPad ? (p.on || 0) + dt : 0;
+      if (p.up && moving && p.on < 0.8) continue;                // v1.59b：升級格要停下來才付——只是路過不會把正要拿去蓋房子的材料吸走
+      if (!onPad || (p.t -= dt) > 0) continue; p.t = Math.min(0.18, 2.4 / tot);   // v1.58：整筆最多站 2.4 秒（原本一塊 0.18 秒，貴的升級要站 14 秒）
      
       for (const k of Object.keys(c)) if ((p.paid[k] || 0) < c[k]) { if (takeRes(k)) { p.paid[k] = (p.paid[k] || 0) + 1; sfx.coin(); } else if (RATE[k] && cashFree() >= RATE[k]) { save.cash -= RATE[k]; p.paid[k] = (p.paid[k] || 0) + 1; sfx.coin(); }
         else if (RATE[k] && save.cash >= RATE[k] && keepT <= 0) { keepT = 6; toast('💵 這些錢先留著雇人，' + TYPES[k] + ' 要自己去採'); } break; }
@@ -519,7 +521,7 @@ if (save.stage === 6) stage6 = (() => {
   }
   function economy(dt, X, Z) {
     // 石爐：地熱加溫，也可丟木板（手上有）；倉庫蓋好後自動補
-    if (dist(X, Z, FIRE[0], FIRE[1]) < 2.8 && st.fuel < 99 && (fireT2 -= dt) <= 0) { fireT2 = 0.18; if (false) { } else if (takeBag('plank')) { st.fuel = Math.min(100, st.fuel + CF.plankFuel); sfx.coin(); } }
+    if (dist(X, Z, FIRE[0], FIRE[1]) < 2.8 && st.fuel < (moving ? 60 : 99) && (fireT2 -= dt) <= 0) { fireT2 = 0.18; if (false) { } else if (takeBag('plank')) { st.fuel = Math.min(100, st.fuel + CF.plankFuel); sfx.coin(); } }
     if (st.b.wh && st.fuel < 70 && false && (feedT -= dt) <= 0) { feedT = 1.5; store.stone--; st.fuel = Math.min(100, st.fuel + CF.coalFuel); floatText('📦→🔥', FIRE[0] + 1, FIRE[1], '#ffd34d'); }
     // 倉庫門口：揹包的木板、蔬菜、溫泉石自動存進去
     const wr = whG.rotation.y, wzx = BLD.wh[0] + Math.sin(wr) * 2.6, wzz = BLD.wh[1] + Math.cos(wr) * 2.6;
@@ -684,7 +686,7 @@ if (save.stage === 6) stage6 = (() => {
     return out;
   };
   S.spots = [[-18, -9], [-8, -9], [0, 12], [-8, 3.9], [8, 11], [-13, -9.9], [13, -9.9], [-19.8, -13], [19.8, -13], [-6.2, -13], [6.2, -13], [0, -9], [0, 13.2], [-3.5, 17], [3.5, 17], [-8, 15.6], [-8, 22.4], [4.7, 7.5], [-4.4, 7.5], [-4.2, -1.6], [4.2, -1.6], [-13.8, 11], [13.8, 11], [11, 13.5], [16, 6], [-15, 14], [0, 21.6]];
-  S.STAND = STAND; S.BLD = BLD; S.state = st; S.step = step; S.pads = pads; S.ents = ents; S.bag = bag; S.wolves = wolves; S.workers = workers; S.store = store; S.GOALS = GOALS; S.CF = CF; S.beds = beds; S.upN = upN; S.hudText = hudText; S.lacks = lacks; S.spawnWave = spawnWave; S.applyLooks = applyLooks; S.addWorkers = addWorkers; S.addBag = addBag; S.selfSufficient = selfSufficient; S.addCustomer = addCustomer; S.syncFolks = syncFolks; S.finish = finish; S.queue = queue; S.circles = circles; S.rings = rings; S.ripe = ripe; S.harvest = harvest; S.crow = crow; S.farm = farm; S.hares = hares; S.forest = forest;
+  S.STAND = STAND; S.BLD = BLD; S.state = st; S.step = step; S.pads = pads; S.ents = ents; S.bag = bag; S.wolves = wolves; S.workers = workers; S.store = store; S.GOALS = GOALS; S.CF = CF; S.beds = beds; S.upN = upN; S.hudText = hudText; S.lacks = lacks; S.cashFree = cashFree; S.spawnWave = spawnWave; S.applyLooks = applyLooks; S.addWorkers = addWorkers; S.addBag = addBag; S.selfSufficient = selfSufficient; S.addCustomer = addCustomer; S.syncFolks = syncFolks; S.finish = finish; S.queue = queue; S.circles = circles; S.rings = rings; S.ripe = ripe; S.harvest = harvest; S.crow = crow; S.farm = farm; S.hares = hares; S.forest = forest;
   S.enter = () => {
     S.on = true; undeclutter(); save.level = 0; save.territory = 0; resize();   // 第 6 關鏡頭跟第 1 關一樣的基準（不吃第 2 關的城市／領地等級加成）
     scene.children.slice().forEach(o => { if (!(o.isLight || o === player || o.isPoints || o === sun.target)) o.visible = false; });

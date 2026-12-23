@@ -246,11 +246,11 @@ const HIDE_PLAN_BTN = true;
 let inkT = 0;
 function step(dt) {
   if (gameOver || paused) return;
-  if (typeof stage1 !== 'undefined' && stage1.on) { stage1.step(dt); return; }   // v1.16 第 1 關冰湖營地
-  if (typeof stage3 !== 'undefined' && stage3.on) { stage3.step(dt); return; }   // v1.35 第 3 關石器村莊
-  if (typeof stage6 !== 'undefined' && stage6.on) { stage6.step(dt); return; }   // v1.53 第 6 關暖泉谷
-  if (typeof stage5 !== 'undefined' && stage5.on) { stage5.step(dt); return; }   // v1.52 第 5 關下游平原
-  if (typeof stage4 !== 'undefined' && stage4.on) { stage4.step(dt); return; }   // v1.51 第 4 關河谷磚村
+  if (typeof stage1 !== 'undefined' && stage1.on) { stage1.step(dt); if (typeof waypoint !== 'undefined') waypoint.step(dt); return; }   // v1.16 第 1 關冰湖營地
+  if (typeof stage3 !== 'undefined' && stage3.on) { stage3.step(dt); if (typeof waypoint !== 'undefined') waypoint.step(dt); return; }   // v1.35 第 3 關石器村莊
+  if (typeof stage6 !== 'undefined' && stage6.on) { stage6.step(dt); if (typeof waypoint !== 'undefined') waypoint.step(dt); return; }   // v1.53 第 6 關暖泉谷
+  if (typeof stage5 !== 'undefined' && stage5.on) { stage5.step(dt); if (typeof waypoint !== 'undefined') waypoint.step(dt); return; }   // v1.52 第 5 關下游平原
+  if (typeof stage4 !== 'undefined' && stage4.on) { stage4.step(dt); if (typeof waypoint !== 'undefined') waypoint.step(dt); return; }   // v1.51 第 4 關河谷磚村
   if (cine2) { cine2Step(dt); return; }
   if (save.arrive && save.stage === 2 && !intro) startIntro();
   if (intro) { introStep(dt); return; }

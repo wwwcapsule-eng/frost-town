@@ -2,7 +2,7 @@
 // 用法：node tools/make-sw.js [輸出檔=sw.js] [專案根目錄=.]　　（GitHub Actions 發布時會自動重跑一次，清單永遠是最新的）
 const fs = require('fs'), path = require('path');
 const out = process.argv[2] || 'sw.js', root = process.argv[3] || '.';
-const V = /const VERSION = '([0-9.]+)'/.exec(fs.readFileSync(path.join(root, 'js/config.js'), 'utf8'))[1];
+const V = /const VERSION = '([0-9.]+[a-z]?)'/.exec(fs.readFileSync(path.join(root, 'js/config.js'), 'utf8'))[1];
 const walk = (d, skip = () => false) => fs.existsSync(path.join(root, d)) ? fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap(e => skip(e.name) ? [] : e.isDirectory() ? walk(d + '/' + e.name, skip) : [d + '/' + e.name]) : [];
 const files = ['./', 'index.html', ...walk('js'), ...walk('assets', n => /^(kaykit_|kenney_)/.test(n) || n === '.DS_Store')];
 fs.writeFileSync(path.join(root, out), `// 離線版（自動產生，別手改：node tools/make-sw.js）：v${V}
