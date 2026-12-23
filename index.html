@@ -67,9 +67,9 @@
   #planBar #planGo{background:#5fd068}#planBar #planGo:disabled{opacity:.4}
   #toast{position:fixed;left:50%;top:30%;transform:translateX(-50%);background:rgba(30,40,60,.8);color:#fff;font-weight:700;
     padding:8px 16px;border-radius:14px;font-size:16px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
-  #hint{position:fixed;left:50%;bottom:calc(184px + env(safe-area-inset-bottom));transform:translateX(-50%);color:#25415e;font-weight:900;font-size:18px;
-    text-shadow:0 2px 0 #fff;pointer-events:none;text-align:center;animation:blink 1.4s infinite}
-  @keyframes blink{50%{opacity:.35}}
+  #hint{position:fixed;left:50%;top:calc(150px + env(safe-area-inset-top));transform:translateX(-50%);color:#25415e;font-weight:900;font-size:16px;line-height:1.5;
+    background:rgba(255,255,255,.9);padding:6px 16px;border-radius:14px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;pointer-events:none;text-align:center;animation:blink 1.6s infinite}
+  @keyframes blink{50%{opacity:.7}}
   #joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.25);
     border:3px solid rgba(255,255,255,.6);display:none;pointer-events:none}
   #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.85)}
