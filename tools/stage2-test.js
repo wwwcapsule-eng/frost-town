@@ -18,6 +18,8 @@ window.stage2Test = async function () {
     if (seen[seen.length - 1] !== s.goal) { seen.push(s.goal); log.push('目標 ' + s.goal + '（第 ' + steps + ' 步，居民 ' + s.res + '，石爐 ' + s.stove + '）'); }
   }
   if (s.level < 1) bad.push('卡在目標 ' + s.goal + '：' + document.getElementById('goal').textContent + '｜付款格：' + g.unlocks.filter(u => !u.done).map(u => u.name() + (u.need && u.need() ? '（' + u.need() + '）' : '')).join('、'));
+  // v1.59：新手期放著不管不會失守；被拆光後按「重新搭起來」能接著玩
+  $('retry').click(); if (gameOver) bad.push('按「重新搭起來」後還是停在失守畫面'); if (buildings.some(b => b.hp <= 0)) bad.push('重新搭起來後還有倒掉的建築');
   if (!Object.values(s).every(v => typeof v !== 'number' || isFinite(v))) bad.push('存檔有壞掉的數字');
   return { pass: log.length, fail: bad.length, bad, log, state: { goal: s.goal, res: s.res, level: s.level, hordeDone: s.hordeDone, steps } };
 };

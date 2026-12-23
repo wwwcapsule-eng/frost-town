@@ -28,7 +28,7 @@ function makeMill(x, z, opt = {}) {
   g.position.set(x, 0, z); scene.add(g);
   const inPad = makePad(o.inX ?? x - 2.6, o.inZ ?? z + 2.2, 1.8, 0xffffff, { meat: '🍖', coal: '⚫' }[o.accept] || '🪵');
   const outPad = makePad(o.outX ?? x + 2.6, o.outZ ?? z + 2.2, 1.8, 0x3fbf5a, '💵');
-  const label = makeLabel(); label.scale.set(3, 1.5, 1); label.position.set(x, 3, z); label.set([o.name]); scene.add(label);
+  const label = makeLabel(); label.scale.set(3, 1.5, 1); label.position.set(x, 3.6, z); label.set([o.name]); scene.add(label);
   Object.assign(o, { g, saw, inPad, outPad, queue: 0, timer: 0, out: [], label });
   o.bld = addBuilding(o.key || o.name, g, 1.8);
   return o;
@@ -241,7 +241,7 @@ function updateGate(dt) {
   // 北門狀態
   gate.hp = Math.max(0, gate.hp);
   save.gateHp = gate.hp; save.raidT = gate.raidT; // 存檔：關掉再開，北門血量和倒數會接著算
-  if (gate.hp <= 0 && !gate.broken) { gate.broken = true; gate.posts.visible = false; toast('北門被撞破了！快用木頭修！'); }
+  if (gate.hp <= 0 && !gate.broken) { gate.broken = true; gate.posts.visible = false; toast(save.wh ? '北門被撞破了！快用木頭修！' : '🐻 熊闖進來了！走到熊旁邊就會自動打，打完揹木頭修門'); }
   if (gate.hp > 0 && gate.broken) { gate.broken = false; gate.posts.visible = true; }
   if (gate.hit > 0) { gate.hit -= dt; gate.posts.position.x = Math.sin(gate.hit * 80) * 0.06; } else gate.posts.position.x = 0;
   const pct = Math.round(gate.hp / CFG.gateHp * 100);
@@ -881,7 +881,7 @@ function updateHorde(dt) {
     if (fighting) { h.gap = CFG.hordeGap; return; }
     if (h.wave >= CFG.hordeWaves) {
       h.wave = 0; save.hordeDone = true; save.cash += CFG.hordeReward; sfx.unlock(); writeSave();
-      story('🐾 撐過獸潮了！', ['獎金 +' + CFG.hordeReward + ' 元', '可是熊群一波比一波多，森林快養不活大家了。', '長老說：等村子站穩，就帶著火種往北邊的岩山遷徙。', '（第 3 關「岩山」製作中，先在這裡蓋成村莊吧）'], '好，先撐下去！');
+      story('🐾 撐過獸潮了！', ['獎金 +' + CFG.hordeReward + ' 元', '可是熊群一波比一波多，森林快養不活大家了。', '長老說：等村子站穩，就帶著火種往北邊的岩山遷徙。', '居民到 ' + LEVELS[1].need + '，村莊就站穩了！'], '好，先撐下去！');
       return;
     }
     h.gap -= dt;

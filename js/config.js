@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.58';
+const VERSION = '1.59';
 
 // ===== 數值（之後平衡都改這裡） =====
 const CFG = {
@@ -22,7 +22,7 @@ const CFG = {
   coldBase: 0.6, coldPerUnit: 0.25, coldMax: 4, // 野外寒冷：出了暖氣圈每秒掉 0.6 血，每遠 1 格多掉 0.25，最多每秒 4（寒潮時 ×1.5）
   playerHp: 100, bearHitDps: 14, bearChase: 6, heal: 20, // 主角血量、熊每秒打人多少、熊幾格內會追人、在營地裡每秒回血
   buildHp: 100, bearBuildDps: 2.5, // 建築血量、熊每秒對建築的傷害
-  gateHp: 100, raidEvery: 60, raidFirst: 90, raidBears: 2, bearDps: 1.5, // 北門血量、熊群幾秒來一次、一次幾隻、每隻每秒傷害
+  gateHp: 100, raidEvery: 60, raidFirst: 120, raidBears: 2, bearDps: 1.5, // 北門血量、熊群幾秒來一次、一次幾隻、每隻每秒傷害
   workerSpeed: 3.6, workerChop: 0.6, hunterLoad: 4, workerChopLv: [0.6, 0.48, 0.38, 0.3], workerLoadLv: [6, 8, 10, 12], // v0.84（作者：木頭不夠）：斧頭每升 1 級，伐木工也砍得更快；背包每升 1 級，伐木工也揹得更多（比主角少）
   // 伐木工：速度約主角 60%、煤礦工出手間隔；獵人一次揹幾塊肉（＝兩隻熊）；伐木工一開始一次揹 6 根（＝兩棵冷杉）
   hunterPrice: [80, 160, 260, 380], huntRange: 5, huntEvery: 1.2, // 獵人（v0.79）：第 1～4 個的價錢、幾格內開弓、幾秒射一箭（熊 5 血）
@@ -140,7 +140,7 @@ function migrateTo(n, change) {                                 // 遷徙：chan
 function replayStage(n) { if (n !== save.stage) world.now[save.stage] = copy(save); delete world.now[n]; writeWorld(); loadSave(world.entry[n] || STAGE_START[n]); }
 function continueStage(n) { if (!world.now[n]) return; world.now[save.stage] = copy(save); const d = world.now[n]; delete world.now[n]; writeWorld(); loadSave(d); }
 function wipeAndReload() { replayStage(save.stage); }
-document.getElementById('retry').onclick = wipeAndReload;
+document.getElementById('retry').onclick = () => typeof standUp === 'function' ? standUp() : wipeAndReload();   // v1.59：被拆光不用整關重來，見 main.js 的 standUp
 // 存檔碼（企劃 9.4）：手機瀏覽器可能清掉存檔，玩家可以把進度抄成一段文字、換手機或清掉後貼回來
 document.getElementById('saveCode').onclick = () => {
   writeSave();

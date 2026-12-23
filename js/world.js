@@ -444,7 +444,7 @@ function updateBears(dt) {
       const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
       const sp = b.wolf ? CFG.wolfSpeed : 2.2;
       if (d > reach) { b.dir = Math.atan2(dx, dz); b.x += dx / d * sp * dt; b.z += dz / d * sp * dt; }
-      else if (prey) { b.dir = Math.atan2(dx, dz); prey.hp -= CFG.bearBuildDps * mobDmg(b) * dt; prey.hit = 0.2; }
+      else if (prey) { b.dir = Math.atan2(dx, dz); prey.hp = Math.max(save.wh ? 0 : Math.min(prey.hp, 20), prey.hp - CFG.bearBuildDps * mobDmg(b) * dt); prey.hit = 0.2; }   // v1.59：蓋倉庫前（新手期）建築最多被打到剩 2 成，不會被拆光
       else if (gate.hp > 0) { gate.hp -= CFG.bearDps * mobDmg(b) * dt; gate.hit = 0.2; }
     } else if (b.shake <= 0 && huntable(b)) {     // 野外的熊：主角在營地外又靠太近，就追過去打
       const dx = player.position.x - b.x, dz = player.position.z - b.z, d = Math.hypot(dx, dz);
