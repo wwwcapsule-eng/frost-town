@@ -3,7 +3,7 @@
 寒地揹物堆疊經營遊戲：親手做 → 雇人做 → 規劃城市。企劃見 `docs/企劃評估.md`。
 
 ## 技術
-- Three.js r128（v0.90 起放在 `js/lib/`，離線也能玩；`sw.js` 讓網頁版第一次上網後可離線開），不需要建置：`index.html` 只放畫面版面，程式在 `js/`，用一般 `<script>` 依序載入（config → world → buildings → plan → player → main → stage1 → stage3），變數彼此共用
+- Three.js r128（v0.90 起放在 `js/lib/`，離線也能玩；`sw.js` 讓網頁版第一次上網後可離線開），不需要建置：`index.html` 只放畫面版面，程式在 `js/`，用一般 `<script>` 依序載入（config → world → buildings → plan → player → main → stage1 → stage3～6 → waypoint），變數彼此共用
 - 新程式放進對應的 `js/` 檔；某個檔一載入就要用的函式，要寫在同一個檔或更前面的檔（拆檔後函式不會跨檔提前可用）
 - 本機試玩：`node tools/serve.js` 後開 http://localhost:8080
 - 3D 模型只用 CC0 素材（Kenney、Quaternius、KayKit）或自製，放 `assets/`；每套素材的下載位置與用途記在 `docs/素材來源.md`，新增素材先寫進去
@@ -19,7 +19,7 @@
 - **每 5 版**：合併進 main 時版本號跨過 0.05、0.10、0.15…（一次合併好幾版也算），GitHub Actions 會自動發布到 GitHub Pages：https://wwwcapsule-eng.github.io/frost-town/
 - **每 10 版**（0.10、0.20…）要做一次電腦版檢查：在電腦瀏覽器用鍵盤、滑鼠實測，有問題就修，結果寫進更新紀錄
 - **每次開 PR 前跑畫面檢查**：本機開 http://localhost:8080/?check （手機尺寸 375×812），console 用 `layoutCheck.preset(0～8)` 換 9 種進度各跑一次（5＝第 1 關齊全、6＝第 1 關開場要蓋冰窖、7＝第 3 關開場、8＝第 3 關齊全）；第 3 關另外跑 `await stage3Test()`（tools/stage3-test.js）程式模擬通關，結果要是「沒有問題」；新增建築、付款格、標籤時，如果新進度沒被涵蓋，就在 `tools/layout-check.js` 的 PRESETS 加一個
-- **調難易度先量再改**：`tools/autoplay.js`（第 3～6 關）、`tools/autoplay1.js`（第 1 關）、`tools/autoplay2.js`（第 2 關）會照目標自己玩到過關，回報每一步幾分鐘；一步超過約 5 分鐘、火會熄、或乾等超過兩成就要調，改前改後各跑 3 次以上
+- **調難易度先量再改**：`tools/autoplay.js`（第 3～6 關）、`tools/autoplay1.js`（第 1 關）、`tools/autoplay2.js`（第 2 關）會照目標自己玩到過關，回報每一步幾分鐘；一步超過約 5 分鐘、火會熄、或乾等超過兩成就要調，改前改後各跑 3 次以上；`tools/follow.js` 只跟著帶路箭頭（`js/waypoint.js`）走，改目標、付款格、建築位置後要跑，沒過關代表箭頭指錯
 - 標籤一律用 `makeLabel`（會自動避讓）；不要另外用 HTML 疊在 3D 畫面上
 - 每次改動都開新分支 → PR（繁體中文說明）→ 由作者合併，不直接改 main
 - **格子擺法（所有關卡一致）**：建築的操作格、升級格以建築為基準——兩個就左右對稱放兩側，一個放正前方，怕遮擋可左／右＋前；格子互隔 ≥3、離建築邊緣 ≥1.5、建築互隔 ≥半徑和＋0.4；太擠就把地擴大重排
