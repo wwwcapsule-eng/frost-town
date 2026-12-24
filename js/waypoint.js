@@ -10,7 +10,7 @@ const waypoint = (() => {
   const D = (x, z) => Math.hypot(player.position.x - x, player.position.z - z);
   const near = L => { let b = null, d = 1e9; for (const o of L || []) if (o.alive !== false) { const q = D(o.x, o.z); if (q < d) { d = q; b = o; } } return b && { x: b.x, z: b.z }; };
   const at = p => ({ x: p[0], z: p[1] });
-  const cur = () => typeof stage1 !== 'undefined' && stage1.on ? stage1 : [typeof stage3 !== 'undefined' && stage3, typeof stage4 !== 'undefined' && stage4, typeof stage5 !== 'undefined' && stage5, typeof stage6 !== 'undefined' && stage6].find(s => s && s.on) || null;
+  const cur = () => typeof stage1 !== 'undefined' && stage1.on ? stage1 : [typeof stage3 !== 'undefined' && stage3, typeof stage4 !== 'undefined' && stage4, typeof stage5 !== 'undefined' && stage5, typeof stage6 !== 'undefined' && stage6, typeof stage7 !== 'undefined' && stage7].find(s => s && s.on) || null;
 
   // ---- 第 1 關 ----
   const s1 = { door: false, fire: false };
@@ -82,14 +82,44 @@ const waypoint = (() => {
     if (st.fuel < N.fuel + 15) return fuels.some(k => n(k)) ? fire : src(fuels[0] === 'coal' && st.b.mine ? 'coal' : 'plank');
     if (S.store.stone < N.stone) return src('stone'); if (S.store.coal < N.coal) return src('coal'); if (S.store.smoked < N.smoked) return src(lv < 5 ? 'meat' : 'stone'); if (st.pop < N.pop) return people(N.pop); return null;
   }
+  // ---- 第 7 關：這一步要做什麼寫在 S.STEPS，位置寫在 S.geo ----
+  function goal7(S) {
+    const st = S.state, N = S.CF.need, E = S.geo, n = k => S.bag.filter(b => b.type === k).length, full = S.bag.length >= S.CF.cap + 3 * (st.bagLv || 0), have = k => k === 'cash' ? save.cash : n(k) + S.store[k], sum = c => Object.values(c).reduce((a, b) => a + b, 0);
+    const pad = id => { const p = S.pads.find(q => q.id === id); return p && p.show() && p.cost() ? p : null; }, store = at(E.store()), grill = at(E.grill), fire = at(E.fire);
+    stick.store = full || (stick.store && ['plank', 'stone', 'coal'].some(k => n(k) && S.store[k] < S.storeCap())); stick.fire = st.fuel < 25 || (stick.fire && st.fuel < 60 && (n('coal') || n('plank'))); stick.grill = !!st.b.grill && (n('meat') >= 4 || (stick.grill && n('meat') > 0));
+    const ore = () => at(S.STAND.quarry), coke = () => at(S.STAND.mine);
+    const src = k => {
+      if (stick.store && !(k === 'meat' && st.b.grill && n('meat'))) return store;
+      if (k === 'smoked') return n('stone') + n('coal') > 5 ? store : S.store.coal < 6 && st.b.mine ? coke() : ore();
+      if (k === 'meat' || k === 'cash') return stick.grill || (full && n('meat')) ? grill : near(S.hares);
+      if (k === 'stone' && st.b.quarry && !st.buried_quarry) return ore(); if (k === 'coal' && st.b.mine) return coke();
+      return near(S.forest);
+    };
+    if (stick.fire) return n('coal') || n('plank') ? fire : full ? store : st.b.mine ? coke() : near(S.forest);
+    if (stick.grill) return grill;
+    const pay = p => { if (!p) return null; const c = p.cost(); let cash = c.cash ? save.cash - c.cash : S.cashFree(), miss = null, m = 0; if (cash < 0) return st.order && S.store.smoked >= 2 ? at(E.anvil) : src('cash');
+      for (const k in c) if (k !== 'cash') { const d = c[k] - have(k) - (p.paid[k] || 0); if (d > 0) { if (k === 'smoked') return src('smoked'); cash -= d * RATE[k]; if (d > m) { m = d; miss = k; } } } return cash >= 0 ? { x: p.x, z: p.z } : src(miss); };
+    const first = (...ids) => { for (const id of ids) { const p = pad(id); if (p) return pay(p); } return null; }, ups = () => S.pads.filter(p => p.up && p.show() && p.cost()).sort((a, b) => sum(a.cost()) + (a.cost().smoked || 0) * 2 - sum(b.cost()) - (b.cost().smoked || 0) * 2)[0];
+    const idle = () => { // 等居民上門的空檔：雇人、打訂單、升級、蓋房子、囤貨
+      for (const k of ['quarry', 'mine', 'hunter', 'sled']) { const p = st.goal >= 7 && pad('hire_' + k); if (p && save.cash >= p.cost().cash) return { x: p.x, z: p.z }; }
+      if (st.order && S.store.smoked >= S.keepIron() + 2) return at(E.anvil); if (st.goal >= 8) { const u = ups(); if (u && S.upN() < N.ups) return pay(u); if (st.b.houses < N.houses) return first('house' + st.b.houses); }
+      if (st.raw + st.cooked < 6 && st.b.grill) return src('meat'); if (S.store.stone < N.stone) return src('stone'); if (st.b.mine && S.store.coal < N.coal) return src('coal'); return null; };
+    const people = need => st.pop >= need ? null : st.pop >= S.beds() ? first('house' + st.b.houses) : st.raw + st.cooked < 5 ? src('meat') : idle();
+    const g = S.STEPS[st.goal]; let r = g.buy ? first(...g.buy.filter(id => !(st.hire[id.slice(5)] >= 1))) : null; if (r) return r;   // 工人這一步只要雇 1 個，第二個以後有空再雇
+    if (g.iron) return src('smoked'); if (g.order) return S.store.smoked < 2 && !(st.order && st.order.prog) ? src('smoked') : st.order ? at(E.anvil) : S.store.smoked < 10 ? src('smoked') : idle();
+    if (g.houses) return (st.b.houses < g.houses ? first('house' + st.b.houses) : null) || people(g.pop); if (g.pop) return people(g.pop); if (g.ups) return pay(ups());
+    if (g.last && st.fuel < N.fuel + 12) return n('coal') || n('plank') ? fire : src('coal');
+    if (S.storeCap() < N.stone) return pay(pad('up_wh')); if (S.store.coal < N.coal * 0.6) return src('coal'); if (S.store.stone < N.stone) return src('stone'); if (S.store.coal < N.coal) return src('coal'); if (S.store.smoked < N.smoked) return src('stone'); if (st.pop < N.pop) return people(N.pop); return null;
+  }
   function target() {
-    const S = cur(); if (!S || S.state.done || S.state.dis > 1) return null;                    // 天災的時候不插嘴
+    const S = cur(); if (!S || S.state.done) return null; if (S.gongNow && S.gongNow() >= 0) return at(S.geo.gong()); if (S.state.dis > 1) return null;                    // 天災的時候不插嘴
     // v1.59c：打狼的時候只指「離你還很遠的狼」（紅色）。砲塔被咬壞那一側，狼會在畫面外一直啃房子，狼沒打完整個營地都不會自己修
     if (S.wolves && S.wolves.length) { const w = near(S.wolves); return w && D(w.x, w.z) > 9 && hero.hp > 45 ? { x: w.x, z: w.z, foe: true } : null; }
-    return S === stage1 ? goal1(S) : goal3(S);
+    return S === stage1 ? goal1(S) : S.geo ? goal7(S) : goal3(S);
   }
   // 圍欄裡外不同邊就先指向門
   function viaGate(S, t) {
+    if (S.geo) { const v = S.via(player.position.x, player.position.z, t.x, t.z); return { x: v[0], z: v[1] }; }
     const R = S === stage1 ? { x0: -15, x1: 15, z0: -3, z1: 24 } : { x0: -18, x1: 18, z0: -6, z1: 26 }, inn = (x, z) => x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1, p = player.position, a = inn(p.x, p.z), b = inn(t.x, t.z);
     if (a && b) return t; const G = [[0, R.z0, 0, -1], [0, R.z1, 0, 1]]; if (S === stage1) G.push([R.x0, 8.5, -1, 0], [R.x1, 8.5, 1, 0]);
     if (!a && !b) { let hit = false; for (let i = 1; i < 20 && !hit; i++) hit = inn(p.x + (t.x - p.x) * i / 20, p.z + (t.z - p.z) * i / 20); if (!hit) return t; }

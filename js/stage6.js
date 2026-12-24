@@ -449,7 +449,7 @@ if (save.stage === 6) stage6 = (() => {
     else if (st.fuel <= 0) at = '🔥 石爐熄了！丟木板進去';
     else if (wolves.length) { at = '🐺 狼群來了（' + wolves.length + '）！弩砲塔和斧頭會打牠們'; cls = 'warn'; }
     else if (!st.done && st.b.grill && st.dis === 0 && st.waveT <= 10) { at = '🐺 狼群 ' + Math.ceil(st.waveT) + ' 秒後從東西兩側來'; cls = 'warn'; }
-    else if (st.done) at = '🎉 全部通關！手機版六關故事完結——可以留下來把暖泉谷蓋滿，或從 ☰ 世界地圖重玩任何一關';
+    else if (st.done) at = '🎉 撐過大地震了！可以繼續蓋，或從 ☰ 世界地圖出發去第 7 關';
     else if (st.goal >= GOALS.length - 1 && !selfSufficient()) { at = '📋 還缺：' + lacks().join('、'); cls = 'warn'; }
     const key = at + cls; if (key !== shownAlert) { shownAlert = key; $('alert').textContent = at; $('alert').className = cls; $('alert').style.display = at ? 'block' : 'none'; }
     // 格子標籤：最近的一格顯示完整（名稱、花費、說明），其他只顯示小價錢，才不會互相蓋住
@@ -473,7 +473,7 @@ if (save.stage === 6) stage6 = (() => {
   function payPads(dt, X, Z) {
     keepT -= dt; moving = Math.hypot(X - padX, Z - padZ) > dt * 1.5; padX = X; padZ = Z; bedHintT -= dt;
     for (const p of pads) {
-      p.vis = p.show() && !intro; p.g.visible = p.vis; if (!p.vis) { p.paid = {}; continue; }
+      p.vis = !!p.show() && !intro; p.g.visible = p.vis; if (!p.vis) { p.paid = {}; continue; }
       const c = p.cost(), tot = costSum(c); p.g.fill.scale.y = Math.max(0.0001, costSum(p.paid) / tot);
       const onPad = dist(p.x, p.z, X, Z) <= 1.5; p.on = onPad ? (p.on || 0) + dt : 0;
       if (p.up && moving && p.on < 0.8) continue;                // v1.59b：升級格要停下來才付——只是路過不會把正要拿去蓋房子的材料吸走
@@ -535,7 +535,7 @@ if (save.stage === 6) stage6 = (() => {
     const gOn = st.b.grill && alive() && !brokenOf('烤肉攤'), gl = st.up.grill;
     if (gOn && st.raw > 0 && st.cooked < CF.grillMax[gl]) { if ((grillT += dt) >= CF.grillT[gl]) { grillT = 0; st.raw--; st.cooked++; } } else grillT = 0;
     if (st.b.smoke && alive() && !brokenOf('湯屋') && store.stone > 8 && store.coal >= 1 && store.smoked < CF.need.smoked + 10) { if ((smokeProgT += dt / CF.smokeT[st.up.smoke]) >= 1) { smokeProgT = 0; store.stone--; store.coal--; store.smoked++; floatText('+🍲', BLD.smoke[0], BLD.smoke[1], '#ffd9a0'); } }
-    counterMeat.forEach((m, i) => m.visible = st.b.grill && i < st.cooked);
+    counterMeat.forEach((m, i) => m.visible = !!st.b.grill && i < st.cooked);
     smokePuffs.forEach((s, i) => { const k = (smokeT * 0.5 + i / 4) % 1; s.position.y = 2.6 + k * 1.8; s.scale.setScalar(0.25 + k * 0.4); s.material.opacity = (st.b.smoke && alive() ? 0.5 : 0) * (1 - k); });
     smokeT += dt;
     const bathOn = st.b.sled && !brokenOf('溫泉池');
@@ -591,9 +591,31 @@ if (save.stage === 6) stage6 = (() => {
   }
   function finish() {
     st.dis = 0; st.done = true; save.cleared = true; writeSave(); rings.splice(0).forEach(g => root.remove(g.m));
-    story('🎉 撐過大地震！', ['地底的悶響慢慢平息。溫室和蒸氣口裂了幾道縫，但泉眼還在，熱水又冒了上來。', '長老捧著一路帶來的火種：「從冰湖、森林、岩山、河谷、平原走到暖泉谷——這裡，就是我們的家了。」', '<b>恭喜通關！手機版六關故事到這裡完結，謝謝你一路帶著大家走過來。</b>', '可以留下來把暖泉谷蓋滿，或從 ☰ 世界地圖重玩任何一關。'], '繼續蓋暖泉谷');
+    story('🌋 撐過大地震！', ['地底的悶響慢慢平息。泉眼改了道，溫室和蒸氣口裂了幾道縫，水一天比一天涼。', '長老指著被震開的山壁：「上面那條紅紅的，是鐵礦。有鐵、有煤，就能燒出比泉水更熱的火。」', ...(revisit() ? ['⚠️ 前往第 7 關會讓第 7 關重新開始。'] : []), '要留在這裡把裂縫修好、繼續蓋，還是往高地遷徙？'], '留在這裡繼續玩', { label: '🧳 前往第 7 關（選 3 樣帶走）', fn: depart });
   }
 
+  // 過關選單的「前往第 7 關」：選 3 樣帶走 → 白畫面字幕 → 存成第 7 關開場（migrateTo 會先把這一關留在世界地圖裡，之後可以回來繼續）
+  function depart() {
+    const o = [{ k: 'cash', icon: '💵', name: '全部的錢', desc: '現在 ' + save.cash + ' 元（不選只帶 2 成）' }];
+    if (st.bagLv > 0) o.push({ k: 'bag', icon: '🎒', name: '揹包升級', desc: '第 7 關揹包 +' + 3 * Math.min(2, st.bagLv) });
+    if (st.axeLv > 0) o.push({ k: 'axe', icon: '🪓', name: '斧頭升級', desc: '第 7 關砍、挖更快' });
+    if (st.b.wh) o.push({ k: 'wh', icon: '📦', name: '倉庫', desc: '第 7 關一開始就有倉庫' });
+    if (st.b.grill) o.push({ k: 'grill', icon: '🍖', name: '烤肉攤', desc: '第 7 關一開始就有烤肉攤' });
+    if (st.tw >= 3) o.push({ k: 'tower', icon: '🏹', name: '弩砲塔', desc: '第 7 關多一座塔（共 3 座）' });
+    if (st.b.houses > 0) o.push({ k: 'house', icon: '🏠', name: '一間民房', desc: '第 7 關有 1 間鐵皮磚屋（多 7 張床）' });
+    if (store.plank > 0) o.push({ k: 'mat', icon: '🪵', name: '倉庫的木板', desc: '帶走 5 成（沒選帶 2 成）' });
+    chooseCarry('選 3 樣帶去第 7 關', o, c => {
+      paused = true;
+      const el = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;z-index:99;background:#fff;opacity:0;transition:opacity 1.4s;display:flex;align-items:center;justify-content:center;color:#25415e;font:700 19px sans-serif;text-align:center;padding:0 24px;line-height:1.8';
+      document.body.appendChild(el); requestAnimationFrame(() => { el.style.opacity = 1; });
+      const lines = ['泉水一天比一天涼，谷底又開始結冰……', '長老指著被震開的山壁：「上面是紅的，那是鐵。」', '全村揹著火種，往高地走。'];
+      lines.forEach((t, i) => setTimeout(() => { el.textContent = t; }, 700 + i * 2000));
+      setTimeout(() => migrateTo(7, () => {
+        if (!c.includes('cash')) save.cash = Math.floor(save.cash * 0.2);
+        save.s7 = { pop: Math.max(3, Math.min(5, Math.floor(st.pop / 2))), carry: c, bagLv: c.includes('bag') ? Math.min(2, st.bagLv || 0) : 0, axeLv: c.includes('axe') ? Math.min(2, st.axeLv || 0) : 0, store: { plank: 40 + Math.floor(store.plank * (c.includes('mat') ? 0.5 : 0.2)), stone: 0, coal: 12, smoked: 0 } };
+      }), 700 + lines.length * 2000 + 500);
+    });
+  }
   // ---- 開場動畫（跟第 2 關開場同一套）：白畫面淡入、上下黑邊，先生起石爐、再把營地一樣樣蓋起來 ----
   function startIntro() {
     delete save.arrive; writeSave();
@@ -686,7 +708,7 @@ if (save.stage === 6) stage6 = (() => {
     return out;
   };
   S.spots = [[-18, -9], [-8, -9], [0, 12], [-8, 3.9], [8, 11], [-13, -9.9], [13, -9.9], [-19.8, -13], [19.8, -13], [-6.2, -13], [6.2, -13], [0, -9], [0, 13.2], [-3.5, 17], [3.5, 17], [-8, 15.6], [-8, 22.4], [4.7, 7.5], [-4.4, 7.5], [-4.2, -1.6], [4.2, -1.6], [-13.8, 11], [13.8, 11], [11, 13.5], [16, 6], [-15, 14], [0, 21.6]];
-  S.STAND = STAND; S.BLD = BLD; S.state = st; S.step = step; S.pads = pads; S.ents = ents; S.bag = bag; S.wolves = wolves; S.workers = workers; S.store = store; S.GOALS = GOALS; S.CF = CF; S.beds = beds; S.upN = upN; S.hudText = hudText; S.lacks = lacks; S.cashFree = cashFree; S.spawnWave = spawnWave; S.applyLooks = applyLooks; S.addWorkers = addWorkers; S.addBag = addBag; S.selfSufficient = selfSufficient; S.addCustomer = addCustomer; S.syncFolks = syncFolks; S.finish = finish; S.queue = queue; S.circles = circles; S.rings = rings; S.ripe = ripe; S.harvest = harvest; S.crow = crow; S.farm = farm; S.hares = hares; S.forest = forest;
+  S.STAND = STAND; S.BLD = BLD; S.state = st; S.step = step; S.pads = pads; S.ents = ents; S.bag = bag; S.wolves = wolves; S.workers = workers; S.store = store; S.GOALS = GOALS; S.CF = CF; S.beds = beds; S.upN = upN; S.hudText = hudText; S.lacks = lacks; S.cashFree = cashFree; S.spawnWave = spawnWave; S.applyLooks = applyLooks; S.addWorkers = addWorkers; S.addBag = addBag; S.selfSufficient = selfSufficient; S.addCustomer = addCustomer; S.syncFolks = syncFolks; S.finish = finish; S.depart = depart; S.queue = queue; S.circles = circles; S.rings = rings; S.ripe = ripe; S.harvest = harvest; S.crow = crow; S.farm = farm; S.hares = hares; S.forest = forest;
   S.enter = () => {
     S.on = true; undeclutter(); save.level = 0; save.territory = 0; resize();   // 第 6 關鏡頭跟第 1 關一樣的基準（不吃第 2 關的城市／領地等級加成）
     scene.children.slice().forEach(o => { if (!(o.isLight || o === player || o.isPoints || o === sun.target)) o.visible = false; });

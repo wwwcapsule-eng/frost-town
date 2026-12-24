@@ -470,7 +470,7 @@ if (save.stage === 5) stage5 = (() => {
   function payPads(dt, X, Z) {
     keepT -= dt; moving = Math.hypot(X - padX, Z - padZ) > dt * 1.5; padX = X; padZ = Z; bedHintT -= dt;
     for (const p of pads) {
-      p.vis = p.show() && !intro; p.g.visible = p.vis; if (!p.vis) { p.paid = {}; continue; }
+      p.vis = !!p.show() && !intro; p.g.visible = p.vis; if (!p.vis) { p.paid = {}; continue; }
       const c = p.cost(), tot = costSum(c); p.g.fill.scale.y = Math.max(0.0001, costSum(p.paid) / tot);
       const onPad = dist(p.x, p.z, X, Z) <= 1.5; p.on = onPad ? (p.on || 0) + dt : 0;
       if (p.up && moving && p.on < 0.8) continue;                // v1.59b：升級格要停下來才付——只是路過不會把正要拿去蓋房子的材料吸走
@@ -537,7 +537,7 @@ if (save.stage === 5) stage5 = (() => {
     const gOn = st.b.grill && alive() && !brokenOf('烤肉攤'), gl = st.up.grill;
     if (gOn && st.raw > 0 && st.cooked < CF.grillMax[gl]) { if ((grillT += dt) >= CF.grillT[gl]) { grillT = 0; st.raw--; st.cooked++; } } else grillT = 0;
     if (st.b.smoke && alive() && !brokenOf('麵包坊') && store.stone > 8 && store.coal >= 1 && store.smoked < CF.need.smoked + 10) { if ((smokeProgT += dt / CF.smokeT[st.up.smoke]) >= 1) { smokeProgT = 0; store.stone--; store.coal--; store.smoked++; floatText('+🍞', BLD.smoke[0], BLD.smoke[1], '#ffd9a0'); } }
-    counterMeat.forEach((m, i) => m.visible = st.b.grill && i < st.cooked);
+    counterMeat.forEach((m, i) => m.visible = !!st.b.grill && i < st.cooked);
     smokePuffs.forEach((s, i) => { const k = (smokeT * 0.5 + i / 4) % 1; s.position.y = 2.6 + k * 1.8; s.scale.setScalar(0.25 + k * 0.4); s.material.opacity = (st.b.smoke && alive() ? 0.5 : 0) * (1 - k); });
     smokeT += dt;
     const windOn = st.b.sled && alive() && !brokenOf('風車');
