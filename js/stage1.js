@@ -39,7 +39,7 @@ const stage1 = (() => {
   const stallPaid = { w: 0, b: 0 };
 
   // ---- 場景 ----
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(44, 48), mat(0x6f9dbd)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; root.add(ground);
+  Ground.stage(1, root);                                             // 地面的樣子在 ground.js
   const lakeBed = new THREE.Mesh(new THREE.CircleGeometry(LAKE[2], 40), mat(0x2b78ab)); lakeBed.rotation.x = -Math.PI / 2; lakeBed.position.set(LAKE[0], 0.02, LAKE[1]); root.add(lakeBed);   // v1.20（作者：北面湖面太白刺眼）：湖底深藍、上面一層半透明冰、冰底下有魚在游
   const lakeFish = []; for (let i = 0; i < 9; i++) { const f = fishMesh(0x163f63); f.scale.setScalar(1.7); f.position.y = 0.05; root.add(f); const a = i * 0.7, r = 3.2 + (i % 3) * 1.4; f.position.set(LAKE[0] + Math.cos(a) * r, 0.05, LAKE[1] + Math.sin(a) * r); lakeFish.push({ f, h: Math.random() * 6.28, t: Math.random() * 3, turn: 0, sp: 0.7 + (i % 4) * 0.2 }); }
   const lakeMat = new THREE.MeshToonMaterial({ color: 0xa6dcf4, gradientMap: TOON, transparent: true, opacity: 0.5, depthWrite: false });
