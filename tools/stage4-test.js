@@ -35,9 +35,10 @@ window.stage4Test = async function () {
   // 3. 工人產出、流民、肉
   const s0 = S.store.stone, c0 = S.store.coal, w0 = S.store.plank; tick(40);
   ok(S.store.stone > s0, '採石工讓倉庫石材增加（' + s0 + '→' + S.store.stone + '）'); ok(S.store.coal > c0, '礦工讓倉庫煤增加（' + c0 + '→' + S.store.coal + '）'); ok(S.store.plank > w0, '雪橇夫運木板進倉庫（' + w0 + '→' + S.store.plank + '）');
-  st.raw = 6; const pop0 = st.pop; S.addCustomer(); S.addCustomer(); S.addCustomer(); tick(40); ok(st.pop > pop0 || __game.save.cash > 0, '流民吃烤肉後留下或付錢（居民 ' + pop0 + '→' + st.pop + '）'); ok(st.cooked > 0 || S.store.smoked > 0, '烤肉攤烤出肉、燻肉坊出肉乾');
+  st.raw = 6; const pop0 = st.pop; S.addCustomer(); S.addCustomer(); S.addCustomer(); let made = 0; for (let i = 0; i < 80; i++) { tick(0.5); made = Math.max(made, st.cooked, S.store.smoked); } ok(st.pop > pop0 || __game.save.cash > 0, '流民吃烤肉後留下或付錢（居民 ' + pop0 + '→' + st.pop + '）'); ok(made > 0, '烤肉攤烤出肉、燻肉坊出肉乾');
   // 4. 狼群：塔和主角能打倒
   st.waveT = 9999; let g0 = 0; P.position.set(0, 0, 12); while (S.wolves.length && g0++ < 160) tick(0.5);   // 先等自然來的狼打完，再專門測 4 隻
+  S.ents.forEach(e => { e.hp = e.max; e.broken = false; e.g.position.y = 0; });      // 前面的狼可能咬壞某一側的塔，塔壞了那側的狼就要主角自己去打，不是這一項要測的
   S.spawnWave(4, false); tick(50); ok(S.wolves.length === 0, '4 隻狼 50 秒內被打倒（剩 ' + S.wolves.length + '）');
   ok(S.ents.every(e => isFinite(e.hp)) && isFinite(st.fuel) && isFinite(__game.player.position.x), '數值沒有 NaN');
   // 5. 囤貨、居民湊滿 → 潰堤 → 被埋 → 挖開
