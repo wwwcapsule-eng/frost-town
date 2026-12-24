@@ -68,9 +68,8 @@ const stage3 = (() => {
 
   // ---- 石爐（中央火源，Lv1～3）----
   const stoveG = grp(FIRE[0], FIRE[1]);
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; ell(mat(C.stone), 0.42, 0.3, 0.38, Math.sin(a) * 1.25, 0.22, Math.cos(a) * 1.25, stoveG); }
-  bx(1.5, 0.9, 1.5, mat(C.rock), 0, 0.5, 0, stoveG); bx(1.1, 0.3, 1.1, mat(C.rockD), 0, 1.05, 0, stoveG);
-  const stoveX = new THREE.Group(); stoveG.add(stoveX); bx(0.5, 1.2, 0.5, mat(C.rockD), 0.5, 1.6, -0.5, stoveX);   // Lv2：加高的煙囪
+  if (save.stage === 3) House.stove(stoveG, 3);                             // 建築的外形在 house.js
+  const stoveX = new THREE.Group(); stoveG.add(stoveX); if (save.stage === 3) House.chimney(stoveX, 3);   // Lv2：加高的煙囪
   const stoveFlag = new THREE.Group(); stoveG.add(stoveFlag); bx(0.07, 1.6, 0.07, mats.trunk, -0.6, 1.9, 0.6, stoveFlag); bx(0.7, 0.4, 0.05, mat(0xffd34d), -0.25, 2.5, 0.6, stoveFlag);   // Lv3：金旗
   const flame = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.2, 7), new THREE.MeshBasicMaterial({ color: 0xff8a1f })); flame.position.y = 1.65; stoveG.add(flame);
   const flame2 = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.75, 7), new THREE.MeshBasicMaterial({ color: 0xffd34d })); flame2.position.y = 1.5; stoveG.add(flame2);
@@ -82,7 +81,7 @@ const stage3 = (() => {
   const wood = mats.wood, trunk = mats.trunk;
   // 🪨 採石場：北邊山壁切開一面岩壁；升級加木階梯、起重架
   const quarryG = grp(BLD.quarry[0], BLD.quarry[1]); quarryG.visible = false;
-  ell(mat(C.rockD), 4.2, 4.4, 2.9, 0, 1.6, -2.7, quarryG); ell(mat(C.rock), 2.3, 3.4, 2.2, -3.0, 1.2, -1.9, quarryG); ell(mat(C.rock), 2.2, 3.0, 2.2, 3.0, 1.0, -2.0, quarryG); ell(mat(C.snow), 3.0, 1.1, 2.0, 0, 5.2, -2.8, quarryG);
+  if (save.stage === 3) House.crag(quarryG, 3, [0x8d96a1, 0x7f8894, 0x99a3ae]);
   bx(5.2, 3.4, 0.6, mat(0xa4aeb9), 0, 1.8, -0.5, quarryG); [0.7, 1.5, 2.3].forEach(y => bx(5.25, 0.08, 0.62, mat(C.rockD), 0, y, -0.5, quarryG));
   [-2.7, 2.7].forEach(x => bx(0.32, 3.4, 0.32, trunk, x, 1.7, -0.2, quarryG)); bx(5.8, 0.3, 0.4, trunk, 0, 3.5, -0.2, quarryG);
   [[2.6, 0.2], [3.2, 0.2], [2.9, 0.55], [-2.8, 0.2], [-3.4, 0.25]].forEach(([x, z], i) => bx(0.55, 0.42, 0.5, mat(i % 2 ? C.rockL : C.stone), x, 0.22, 1.2 + z, quarryG));
@@ -91,12 +90,12 @@ const stage3 = (() => {
   const quarryEnt = ent('採石場', BLD.quarry[0], BLD.quarry[1], BLD.quarry[2], quarryG);
   // ⛏️ 煤礦＋木軌礦車
   const mineG = grp(BLD.mine[0], BLD.mine[1]); mineG.visible = false;
-  ell(mat(0x59626d), 4.2, 4.4, 2.9, 0, 1.6, -2.7, mineG); ell(mat(0x646e79), 2.3, 3.4, 2.2, 3.0, 1.2, -1.9, mineG); ell(mat(0x646e79), 2.2, 3.0, 2.2, -3.0, 1.0, -2.0, mineG); ell(mat(C.snow), 3.0, 1.1, 2.0, 0, 5.2, -2.8, mineG);
+  if (save.stage === 3) House.crag(mineG, 3, [0x646e79, 0x59626d, 0x6f7985]);
   bx(2.4, 2.5, 0.5, mat(0x1b242e), 0, 1.25, -0.55, mineG); [-1.35, 1.35].forEach(x => bx(0.3, 2.7, 0.35, trunk, x, 1.35, -0.2, mineG)); bx(3.2, 0.3, 0.38, trunk, 0, 2.7, -0.2, mineG);
   [-0.55, 0.55].forEach(x => bx(0.14, 0.08, 5.0, mat(0x39414b), x, 0.06, 1.9, mineG)); for (let i = 0; i < 8; i++) bx(1.5, 0.06, 0.2, trunk, 0, 0.04, -0.2 + i * 0.68, mineG);
   const cart1 = new THREE.Group(); mineG.add(cart1); cart1.position.set(0, 0, 1.4); bx(1.3, 0.65, 0.95, wood, 0, 0.55, 0, cart1); ell(mat(0x23272d), 0.55, 0.3, 0.38, 0, 0.95, 0, cart1);
   const cart2 = new THREE.Group(); mineG.add(cart2); cart2.position.set(0, 0, 3.0); bx(1.3, 0.65, 0.95, wood, 0, 0.55, 0, cart2); ell(mat(0x23272d), 0.55, 0.3, 0.38, 0, 0.95, 0, cart2);
-  ell(mat(0x23272d), 1.0, 0.55, 0.8, 3.3, 0.3, 1.8, mineG); ell(mat(0x2e343c), 0.7, 0.4, 0.6, 3.9, 0.22, 1.3, mineG);       // 煤堆
+  if (save.stage === 3) House.pile(mineG, 3, 3.5, 1.6, [0x2b2f36, 0x373c45, 0x23272d]);       // 煤堆
   const mineLamp = new THREE.Group(); mineG.add(mineLamp); [-1.35, 1.35].forEach(x => { ell(new THREE.MeshBasicMaterial({ color: 0xffd98a }), 0.18, 0.22, 0.18, x * 1.15, 2.25, 0.1, mineLamp); bx(0.3, 3.4, 0.3, trunk, x * 1.5, 1.7, 0.3, mineLamp); });
   const mineEnt = ent('煤礦', BLD.mine[0], BLD.mine[1], BLD.mine[2], mineG);
   // 雪崩後蓋在採石場、煤礦上的雪堆
@@ -104,16 +103,14 @@ const stage3 = (() => {
   const snowM = new THREE.Group(); snowM.position.set(BLD.mine[0], 0, BLD.mine[1]); root.add(snowM); ell(mat(C.snow), 5.2, 3.4, 3.4, 0, 1.2, 0.2, snowM); ell(mat(0xe3eef7), 3.4, 2.4, 2.6, -1.4, 1.0, 1.6, snowM); snowM.visible = false;
   // 📦 倉庫（石砌，門朝石爐）
   const whG = grp(BLD.wh[0], BLD.wh[1], faceFire(BLD.wh[0], BLD.wh[1])); whG.visible = false;
-  bx(3.2, 1.7, 2.4, mat(C.stone), 0, 0.85, 0, whG); [0.45, 0.9, 1.35].forEach(y => bx(3.24, 0.05, 2.44, mat(C.rockD), 0, y, 0, whG));
-  { const r = bx(3.6, 0.22, 2.9, mat(C.slate), 0, 1.85, 0, whG); r.rotation.x = -0.12; ell(mat(C.snow), 1.8, 0.28, 1.4, 0, 2.0, -0.05, whG);
-    const f = trunk, d = new THREE.Group(); d.position.set(0, 0, 1.2); whG.add(d); [-0.62, 0.62].forEach(x => bx(0.16, 1.45, 0.14, f, x, 0.72, 0.05, d)); bx(1.5, 0.18, 0.16, f, 0, 1.5, 0.05, d); [-0.28, 0.28].forEach(x => bx(0.52, 1.3, 0.08, mat(0x4a3a2a), x, 0.68, 0.03, d)); }
+  if (save.stage === 3) House.warehouse(whG, 3);
   const whX = new THREE.Group(), whFlag = new THREE.Group(); whG.add(whX, whFlag);
   [[1.95, 0.2, 0.6], [1.95, 0.2, -0.2], [1.95, 0.6, 0.2], [-1.95, 0.2, 0.5], [-1.95, 0.2, -0.3]].forEach(([x, y, z]) => bx(0.55, 0.4, 0.5, wood, x, y, z, whX));
-  bx(0.06, 1.2, 0.06, trunk, 0.9, 2.5, -0.5, whFlag); bx(0.6, 0.4, 0.04, mat(0xffd34d), 1.22, 2.9, -0.5, whFlag);
+  bx(0.06, 1.4, 0.06, trunk, 1.4, 2.9, 0, whFlag); bx(0.6, 0.4, 0.04, mat(0xffd34d), 1.72, 3.4, 0, whFlag);
   const whEnt = ent('倉庫', BLD.wh[0], BLD.wh[1], BLD.wh[2], whG);
   // 🍖 烤肉攤（朝南、沒有屋頂，肉才看得到）
   const grillG = grp(BLD.grill[0], BLD.grill[1], 0); grillG.visible = false;
-  bx(2.8, 0.95, 1.6, mat(C.stone), 0, 0.48, 0, grillG); [0.3, 0.62].forEach(y => bx(2.84, 0.05, 1.64, mat(C.rockD), 0, y, 0, grillG)); bx(3.0, 0.14, 1.8, wood, 0, 1.0, 0, grillG);
+  if (save.stage === 3) House.counter(grillG, 3);
   [-1.3, 1.3].forEach(x => bx(0.16, 1.8, 0.16, trunk, x, 1.9, -0.7, grillG)); bx(2.9, 0.12, 0.14, trunk, 0, 2.75, -0.7, grillG);
   for (let i = 0; i < 4; i++) ell(mat(0xc97a5a), 0.1, 0.34, 0.06, -1.0 + i * 0.66, 2.35, -0.7, grillG);
   const counterMeat = []; for (let i = 0; i < 14; i++) { const j = i % 6; counterMeat.push(ell(mat(0xb5453f), 0.3, 0.1, 0.16, -0.85 + (j % 3) * 0.55 + (j > 2 ? 0.2 : 0), 1.14 + (i / 6 | 0) * 0.17, 0.1 + (j > 2 ? 0.4 : -0.3), grillG)); }
@@ -123,27 +120,27 @@ const stage3 = (() => {
   const grillEnt = ent('烤肉攤', BLD.grill[0], BLD.grill[1], BLD.grill[2], grillG);
   // 🥓 燻肉坊（朝西，屋頂冒煙，架子上掛肉乾）
   const smokeG = grp(BLD.smoke[0], BLD.smoke[1], faceFire(BLD.smoke[0], BLD.smoke[1])); smokeG.visible = false;
-  bx(2.4, 1.6, 2.0, mat(0x6b4a2b), 0, 0.8, 0, smokeG); { const r = bx(2.8, 0.2, 2.5, mat(C.slate), 0, 1.75, 0, smokeG); r.rotation.z = 0.05; } bx(0.5, 1.2, 0.5, mat(C.rockD), 0.7, 2.3, -0.5, smokeG); bx(1.0, 1.1, 0.06, mat(0x2b2118), 0, 0.6, 1.02, smokeG);
+  if (save.stage === 3) House.kitchen(smokeG, 3);
   const smokeRack = []; for (let i = 0; i < 6; i++) smokeRack.push(bx(0.16, 0.7, 0.07, mats.jerky || mat(0x6b3a2a), -0.75 + i * 0.3, 1.2, 1.2, smokeG));
   const smokePuffs = []; for (let i = 0; i < 4; i++) smokePuffs.push(ell(new THREE.MeshBasicMaterial({ color: 0xdfe8ee, transparent: true, opacity: 0.5, depthWrite: false }), 0.3, 0.3, 0.3, 0.7, 3, -0.5, smokeG));
   const smokeX = new THREE.Group(); smokeG.add(smokeX); bx(2.4, 0.1, 0.1, trunk, 0, 1.55, 1.3, smokeX); for (let i = 0; i < 6; i++) bx(0.16, 0.6, 0.07, mats.jerky || mat(0x6b3a2a), -0.75 + i * 0.3, 1.2, 1.35, smokeX); bx(0.06, 1.0, 0.06, trunk, -1.1, 2.5, 0.6, smokeX); bx(0.5, 0.34, 0.04, mat(0xffd34d), -0.85, 2.85, 0.6, smokeX);
   const smokeEnt = ent('燻肉坊', BLD.smoke[0], BLD.smoke[1], BLD.smoke[2], smokeG);
   // 🛷 雪橇站（朝東的木棚，棚前停雪橇；升級多雪橇、拉車的狗）
   const sledG = grp(BLD.sled[0], BLD.sled[1], faceFire(BLD.sled[0], BLD.sled[1])); sledG.visible = false;
-  [[-1.1, -0.9], [1.1, -0.9], [-1.1, 0.9], [1.1, 0.9]].forEach(([x, z]) => bx(0.2, 1.6, 0.2, trunk, x, 0.8, z, sledG)); { const r = bx(2.9, 0.16, 2.4, wood, 0, 1.7, 0, sledG); r.rotation.x = 0.12; ell(mat(C.snow), 1.4, 0.18, 1.1, 0, 1.9, 0, sledG); }
+  if (save.stage === 3) House.shed(sledG, 3);
   const sledMesh = (p, x, z) => { [-0.35, 0.35].forEach(s => bx(0.1, 0.1, 1.9, trunk, x + s, 0.1, z, p)); bx(1.0, 0.1, 1.5, wood, x, 0.22, z, p); bx(0.9, 0.5, 0.8, wood, x, 0.5, z - 0.1, p); };
   bx(2.6, 1.5, 0.14, wood, 0, 0.8, -1.0, sledG); [-1.1, 1.1].forEach(x => bx(0.12, 1.3, 2.0, wood, x, 0.7, 0, sledG)); bx(2.6, 0.12, 0.12, trunk, 0, 1.55, 1.0, sledG);   // 後牆、兩側木板：棚子才不會像桌子
   sledMesh(sledG, 0, 1.9); const sled2 = new THREE.Group(); sledG.add(sled2); sledMesh(sled2, 1.9, 1.9);
   const dogG = new THREE.Group(); sledG.add(dogG); ell(mat(0xb8b0a5), 0.3, 0.25, 0.5, -1.3, 0.45, 3.0, dogG); ell(mat(0xb8b0a5), 0.22, 0.2, 0.22, -1.3, 0.7, 3.45, dogG); ell(mat(0x4a3a2a), 0.06, 0.1, 0.06, -1.4, 0.88, 3.5, dogG); ell(mat(0x4a3a2a), 0.06, 0.1, 0.06, -1.2, 0.88, 3.5, dogG);
   const sledEnt = ent('雪橇站', BLD.sled[0], BLD.sled[1], BLD.sled[2], sledG);
   // 🏕️ 營地帳篷（開場就有，6 張床）
-  const tentG = grp(BLD.tent[0], BLD.tent[1], faceFire(BLD.tent[0], BLD.tent[1])); { const c = new THREE.Mesh(new THREE.ConeGeometry(1.9, 2.1, 6), mat(0xb08a5a)); c.position.y = 1.05; tentG.add(c); bx(0.8, 1.2, 0.06, mat(0x2b2118), 0, 0.6, 1.5, tentG); ell(mat(C.snow), 0.9, 0.3, 0.9, 0, 2.0, 0, tentG); }
+  const tentG = grp(BLD.tent[0], BLD.tent[1], faceFire(BLD.tent[0], BLD.tent[1])); if (save.stage === 3) House.tent(tentG, 3);
   // 🏹 弩砲塔 ×4（前 2 座開場就有）
   const towerG = TOWERS.map(([x, z], i) => { const g = grp(x, z, i < 2 ? 0 : faceFire(x, z) + Math.PI); g.visible = false;
-    bx(1.6, 2.2, 1.6, wood, 0, 1.1, 0, g); bx(2.0, 0.25, 2.0, trunk, 0, 2.3, 0, g); const bow = new THREE.Group(); bow.position.y = 2.8; g.add(bow); bx(0.15, 0.15, 1.6, trunk, 0, 0, 0.3, bow); bx(1.5, 0.1, 0.1, mat(0x4a3a2a), 0, 0, 0.9, bow);
+    const base = new THREE.Group(), bow = new THREE.Group(); g.add(base, bow); bow.position.y = 2.85; if (save.stage === 3) { House.towerBase(base, 3); House.towerTop(g, 3); House.bow(bow, 3); }
     const q = new THREE.Group(); g.add(q); bx(0.3, 0.7, 0.3, mat(0x7a5230), 0.8, 2.75, -0.7, q); [-0.07, 0.07].forEach(s => bx(0.04, 0.35, 0.04, mat(0xe8e0d0), 0.8 + s, 3.2, -0.7, q));
-    const sg = new THREE.Group(); g.add(sg); bx(1.7, 2.3, 1.7, mat(C.stone), 0, 1.15, 0, sg);
-    g.userData.q = q; g.userData.sg = sg; g.userData.bow = bow; g.userData.base = g.children[0];
+    const sg = new THREE.Group(); g.add(sg); if (save.stage === 3) House.towerStone(sg, 3);
+    g.userData.q = q; g.userData.sg = sg; g.userData.bow = bow; g.userData.base = base;
     ent('弩砲塔' + (i + 1), x, z, 1, g).tower = i; return g; });
   // 🏠 石屋 ×7（KayKit 小屋，門朝石爐）
   const houseG = HOUSES.map(([x, z], i) => { const g = grp(x, z, Math.atan2(x - FIRE[0], z - FIRE[1])); g.visible = false;
