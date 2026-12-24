@@ -45,14 +45,9 @@ if (save.stage === 4) stage4 = (() => {
 
   // ---- 地面、北邊的山、圍欄（磚牆）、森林 ----
   Ground.stage(4, root);                                             // 地面的樣子在 ground.js
-  { const m = [[-26, 8, -26, 12, 8], [-8, 11, -30, 14, 10], [12, 9, -28, 13, 9], [28, 8, -24, 11, 8], [-40, 6, -12, 10, 7], [42, 7, -14, 10, 7]];   // 北邊岩山（磚窯、泥炭田靠在河灘）
-    m.forEach(([x, h, z, rx, rz], i) => { ell(mat(i % 2 ? 0xc4e0ee : 0xa3c8de), rx, h, rz, x, 0, z); ell(mat(C.snow), rx * 0.62, h * 0.4, rz * 0.62, x, h * 0.72, z); }); }
+  if (save.stage === 4) Scenery.hills(4, root);                        // 遠山和圍欄外的景物在 scenery.js
   const fenceG = new THREE.Group(); root.add(fenceG);
-  { const wm = mat(C.stone), cap = mat(C.snow), seg = (x0, z0, x1, z1) => { const len = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(len / 1.4);
-      for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
-        bx(alongX ? 1.4 : 0.55, 1.0, alongX ? 0.55 : 1.4, wm, x, 0.5, z, fenceG); bx(alongX ? 1.4 : 0.6, 0.12, alongX ? 0.6 : 1.4, cap, x, 1.06, z, fenceG); } };
-    seg(RC.x0, RC.z0, -GATE_W, RC.z0); seg(GATE_W, RC.z0, RC.x1, RC.z0); seg(RC.x0, RC.z1, -GATE_W, RC.z1); seg(GATE_W, RC.z1, RC.x1, RC.z1); seg(RC.x0, RC.z0, RC.x0, RC.z1); seg(RC.x1, RC.z0, RC.x1, RC.z1);
-    [[-GATE_W, RC.z0], [GATE_W, RC.z0], [-GATE_W, RC.z1], [GATE_W, RC.z1]].forEach(([x, z]) => { bx(0.8, 2.0, 0.8, wm, x, 1.0, z, fenceG); bx(1.0, 0.18, 1.0, mat(C.snow), x, 2.05, z, fenceG); }); }   // 門柱
+  if (save.stage === 4) Scenery.wall(4, fenceG, RC, GATE_W);           // 圍牆的樣子在 scenery.js；擋路看下面的 onFence
   const inGap = x => Math.abs(x) < GATE_W;
   const onFence = (x, z) => {
     const nearX = Math.min(Math.abs(x - RC.x0), Math.abs(x - RC.x1)) < 0.5 && z > RC.z0 - 0.5 && z < RC.z1 + 0.5;
