@@ -82,12 +82,8 @@ if (save.stage === 4) stage4 = (() => {
   const wood = mats.wood, trunk = mats.trunk;
   // 🧱 磚窯：河邊黏土坡上的圓頂窯＋煙囪＋窯口火光；升級多一座小窯、高煙囪和晾磚架
   const quarryG = grp(BLD.quarry[0], BLD.quarry[1]); quarryG.visible = false;
-  ell(mat(0x8a6a4e), 4.4, 2.0, 3.0, 0, 0.4, -2.6, quarryG); ell(mat(0xa07a58), 2.4, 1.5, 2.0, -3.2, 0.3, -1.8, quarryG); ell(mat(0x7c5e45), 2.2, 1.3, 1.8, 3.4, 0.3, -1.9, quarryG);
-  ell(mat(0xb5654a), 2.1, 1.9, 1.7, 0, 1.0, -0.9, quarryG); bx(1.2, 1.2, 0.5, mat(0x2a1a14), 0, 0.7, 0.4, quarryG); ell(new THREE.MeshBasicMaterial({ color: 0xff8a2a }), 0.5, 0.42, 0.18, 0, 0.62, 0.62, quarryG);
-  bx(0.7, 2.4, 0.7, mat(0x9a4d38), 1.2, 2.6, -1.2, quarryG); bx(0.9, 0.18, 0.9, mat(0x6e3a2b), 1.2, 3.9, -1.2, quarryG);
-  [[2.6, 0.2], [3.2, 0.2], [2.9, 0.55], [-2.8, 0.2], [-3.4, 0.25]].forEach(([x, z], i) => bx(0.8, 0.3, 0.45, mat(i % 2 ? 0xc2705a : 0xb5654a), x, 0.2 + (i === 2 ? 0.3 : 0), 1.2 + z, quarryG));
-  const quarryStairs = new THREE.Group(); quarryG.add(quarryStairs); ell(mat(0xb5654a), 1.1, 1.0, 1.0, -2.0, 0.6, 0.5, quarryStairs); bx(0.7, 0.6, 0.3, mat(0x2a1a14), -2.0, 0.4, 1.3, quarryStairs);
-  const quarryCrane = new THREE.Group(); quarryG.add(quarryCrane); bx(0.7, 3.4, 0.7, mat(0x9a4d38), -1.0, 2.7, -1.7, quarryCrane); [0, 1, 2].forEach(i => bx(1.9, 0.12, 0.5, trunk, 2.2, 0.55 + i * 0.4, 0.7, quarryCrane)); [2.6, 0.4, 1.8].forEach((x, i) => bx(0.8, 0.28, 0.4, mat(0xc2705a), 2.2 + (i - 1) * 0.5, 0.7 + i * 0.4, 0.7, quarryCrane));
+  const quarryStairs = new THREE.Group(), quarryCrane = new THREE.Group(); quarryG.add(quarryStairs, quarryCrane);
+  if (save.stage === 4) { House.kiln(quarryG, 0); House.kiln(quarryStairs, 1); House.kiln(quarryCrane, 2); }
   const quarryEnt = ent('磚窯', BLD.quarry[0], BLD.quarry[1], BLD.quarry[2], quarryG);
   // 🟫 泥炭田：河邊潮濕的黑土地，挖出一塊塊泥炭晾在架上；泥炭車沿木軌推出來
   const mineG = grp(BLD.mine[0], BLD.mine[1]); mineG.visible = false;

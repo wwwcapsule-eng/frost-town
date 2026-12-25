@@ -82,23 +82,17 @@ if (save.stage === 6) stage6 = (() => {
   const wood = mats.wood, trunk = mats.trunk;
   // 🥬 溫室：谷底地熱旁的玻璃房，不怕霜、不怕烏鴉。播種 → 長大 → 成熟 → 收成（3 階段）；升級加水管、堆木箱
   const quarryG = grp(BLD.quarry[0], BLD.quarry[1]); quarryG.visible = false;
-  ell(mat(0x5a4330), 4.7, 0.28, 3.2, 0, 0.1, -1.6, quarryG);
   const cropG = [new THREE.Group(), new THREE.Group(), new THREE.Group()]; cropG.forEach(g => quarryG.add(g));
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) {
-    const x = -3.4 + c * 1.36, z = -2.8 + r * 1.2;
-    [[0, 0], [0.3, 0.22], [-0.28, 0.18]].forEach(([dx, dz], k) => {
-      ell(mat(0x3e2f22), 0.2, 0.09, 0.2, x + dx, 0.3, z + dz, cropG[0]);
-      ell(mat(k % 2 ? 0x7fd05a : 0x5fb84a), 0.28, 0.22, 0.28, x + dx, 0.5, z + dz, cropG[1]);
-      ell(mat(k % 2 ? 0x6fc04a : 0x4fa83a), 0.34, 0.4, 0.34, x + dx, 0.62, z + dz, cropG[2]); ell(mat(0xe8503a), 0.12, 0.12, 0.12, x + dx + 0.15, 0.55 + k * 0.1, z + dz + 0.1, cropG[2]);
-    });
+  const quarryStairs = new THREE.Group(), quarryCrane = new THREE.Group(); quarryG.add(quarryStairs, quarryCrane);
+  if (save.stage === 6) {
+    House.greenhouse(quarryG, 0); House.greenhouse(quarryStairs, 1); House.greenhouse(quarryCrane, 2); cropG.forEach((g, k) => House.crops(g, k));
+    // 玻璃：兩面斜屋頂、四面牆，合成一個網格；頂點顏色畫幾道斜斜的反光
+    const V = [], C0 = [], quad = (a, b, c, d, k) => { [a, b, c, a, c, d].forEach(p => { V.push(...p); C0.push(k, k, k); }); }, X = 4.52, A = -3.35, B = 0.75, M = -1.3, H = 1.75, R = 2.75;
+    for (let i = 0; i < 6; i++) { const x0 = -X + i * X / 3, x1 = x0 + X / 3, k = i % 2 ? 0.8 : 1; quad([x0, H, B], [x1, H, B], [x1, R, M], [x0, R, M], k); quad([x1, H, A], [x0, H, A], [x0, R, M], [x1, R, M], k); quad([x0, 0.4, A], [x1, 0.4, A], [x1, H, A], [x0, H, A], k); if (i !== 2 && i !== 3) quad([x0, 0.4, B], [x1, 0.4, B], [x1, H, B], [x0, H, B], k); }
+    for (const s of [-1, 1]) { quad([s * X, 0.4, A], [s * X, 0.4, B], [s * X, H, B], [s * X, H, A], 0.9); V.push(s * X, H, A, s * X, H, B, s * X, R, M); C0.push(...Array(9).fill(0.9)); }
+    const mk = (v, op, col) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); if (col) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col ? 0xbfe6f0 : 0xffffff, vertexColors: !!col, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); o.userData.noInk = true; quarryG.add(o); };
+    mk(V, 0.2, C0); const L = V.length; for (const [x, w] of [[-3.9, 0.26], [-3.4, 0.1], [-0.7, 0.2], [2.4, 0.26], [2.9, 0.1]]) { const f = (u, t) => [x + u - t * 0.6, H + 0.1 + t * 0.8, B - 0.12 - t * 1.64 + 0.02]; quad(f(0, 0), f(w, 0), f(w, 1), f(0, 1), 1); } mk(V.slice(L), 0.42);
   }
-  { const glass = new THREE.MeshBasicMaterial({ color: 0xcfeef5, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
-    [[-4.6, -3.3], [4.6, -3.3], [-4.6, 0.7], [4.6, 0.7]].forEach(([x, z]) => bx(0.16, 2.3, 0.16, wood, x, 1.15, z, quarryG));
-    [[0, -3.3, 9.4, 0.04], [0, 0.7, 9.4, 0.04]].forEach(([x, z, w]) => { const g = bx(w, 2.0, 0.04, glass, x, 1.2, z, quarryG); g.userData.noInk = true; });
-    [-4.6, 4.6].forEach(x => { const g = bx(0.04, 2.0, 4.0, glass, x, 1.2, -1.3, quarryG); g.userData.noInk = true; });
-    const roof = bx(9.6, 0.05, 4.4, glass, 0, 2.4, -1.3, quarryG); roof.userData.noInk = true; bx(9.6, 0.1, 0.12, wood, 0, 2.45, -1.3, quarryG); }
-  const quarryStairs = new THREE.Group(); quarryG.add(quarryStairs); [-4.0, -2.0, 0, 2.0, 4.0].forEach(x => bx(0.22, 0.22, 0.22, mat(0xb87333), x, 0.18, 1.0, quarryStairs)); bx(8.4, 0.2, 0.2, mat(0xb87333), 0, 0.28, 1.0, quarryStairs);
-  const quarryCrane = new THREE.Group(); quarryG.add(quarryCrane); [[2.6, 0.3], [3.4, 0.3], [3.0, 0.9]].forEach(([x, z], i) => bx(0.9, 0.5, 0.7, wood, x, 0.3 + (i === 2 ? 0.45 : 0), 1.7 + z, quarryCrane));
   const quarryEnt = ent('溫室', BLD.quarry[0], BLD.quarry[1], BLD.quarry[2], quarryG);
   // 🪨 蒸氣口：平原潮濕的黑土地，挖出一塊塊溫泉石晾在架上；推車沿木軌推出來
   const mineG = grp(BLD.mine[0], BLD.mine[1]); mineG.visible = false;
@@ -141,12 +135,9 @@ if (save.stage === 6) stage6 = (() => {
   const smokeEnt = ent('湯屋', BLD.smoke[0], BLD.smoke[1], BLD.smoke[2], smokeG);
   // ♨️ 溫泉池（石砌小池＋熱水＋蒸氣；流民來泡湯付錢，主角站池邊回血，地震時是安全點；升級加竹籬、掛旗）
   const sledG = grp(BLD.sled[0], BLD.sled[1]); sledG.visible = false;
-  { const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.65, 0.7, 20), mat(C.stone)); rim.position.y = 0.35; sledG.add(rim);
-    const water = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.1, 20), new THREE.MeshLambertMaterial({ color: 0x6fd0d8 })); water.position.y = 0.72; sledG.add(water); }
-  [[-1.9, 0.5], [1.9, 0.2], [0.3, -1.9], [-1.0, 1.6]].forEach(([x, z]) => ell(mat(C.rockD), 0.5, 0.4, 0.45, x, 0.28, z, sledG));
+  { const w = (r, y, c) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.04, 24), new THREE.MeshLambertMaterial({ color: c })); m.position.y = y; m.userData.noInk = true; sledG.add(m); }; if (save.stage === 6) { House.bath(sledG, 0); w(1.36, 0.6, 0x3d98a8); w(1.02, 0.615, 0x57b4c0); w(0.5, 0.63, 0x7accd2); } }
   const bathPuffs = []; for (let i = 0; i < 4; i++) { const p = ell(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false }), 0.35, 0.3, 0.35, -0.5 + i * 0.35, 1.2, (i % 2) * 0.3 - 0.15, sledG); p.userData.noInk = true; bathPuffs.push(p); }
-  const sled2 = new THREE.Group(); sledG.add(sled2); for (let i = 0; i < 7; i++) { const a = Math.PI * 0.85 + i * 0.4; bx(0.12, 1.4, 0.12, mat(0xc9b36a), Math.cos(a) * 2.4, 0.7, Math.sin(a) * 2.4, sled2); }
-  const dogG = new THREE.Group(); sledG.add(dogG); bx(0.06, 1.5, 0.06, trunk, 0, 2.3, -2.2, dogG); bx(0.6, 0.36, 0.04, mat(0xffd34d), 0.3, 2.9, -2.2, dogG);
+  const sled2 = new THREE.Group(), dogG = new THREE.Group(); sledG.add(sled2, dogG); if (save.stage === 6) { House.bath(sled2, 1); House.bath(dogG, 2); }
   const sledEnt = ent('溫泉池', BLD.sled[0], BLD.sled[1], BLD.sled[2], sledG);
   // 🔧 熱水管（溫室旁兩個小黃格；接上後溫室長得更快：每條 +25%）
   const SCARES = [[-18, -9], [-8, -9]];

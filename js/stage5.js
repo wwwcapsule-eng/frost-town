@@ -136,13 +136,8 @@ if (save.stage === 5) stage5 = (() => {
   const smokeEnt = ent('麵包坊', BLD.smoke[0], BLD.smoke[1], BLD.smoke[2], smokeG);
   // 🌬️ 風車（朝向石爐；葉片會轉，暴風雪前轉得更快；升級堆麥袋、插金旗）
   const sledG = grp(BLD.sled[0], BLD.sled[1], faceFire(BLD.sled[0], BLD.sled[1])); sledG.visible = false;
-  { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.4, 3.4, 8), mat(0xe2d4b4)); t.position.y = 1.7; sledG.add(t);
-    const c = new THREE.Mesh(new THREE.ConeGeometry(1.25, 1.2, 8), mat(0x8a4a32)); c.position.y = 4.0; sledG.add(c); bx(0.8, 1.3, 0.1, mat(0x4a3a2a), 0, 0.65, 1.38, sledG); }
-  const windBlades = new THREE.Group(); windBlades.position.set(0, 3.3, 1.35); sledG.add(windBlades);
-  for (let i = 0; i < 4; i++) { const pv = new THREE.Group(); pv.rotation.z = i * Math.PI / 2; bx(0.16, 2.6, 0.06, trunk, 0, 1.4, 0, pv); bx(0.6, 1.6, 0.04, mat(0xf2ead8), 0.35, 1.9, 0, pv); windBlades.add(pv); }
-  ell(mat(0x4a3a2a), 0.22, 0.22, 0.22, 0, 0, 0.03, windBlades);
-  const sled2 = new THREE.Group(); sledG.add(sled2); [[1.7, 0.4, 0.9], [2.2, 0.4, 0.2], [1.9, 0.9, 0.5]].forEach(([x, y, z]) => ell(mat(0xe2d4b4), 0.4, 0.45, 0.4, x, y, z, sled2));
-  const dogG = new THREE.Group(); sledG.add(dogG); bx(0.06, 1.1, 0.06, trunk, 0, 5.1, 0, dogG); bx(0.6, 0.36, 0.04, mat(0xffd34d), 0.3, 5.45, 0, dogG);
+  const windBlades = new THREE.Group(), sled2 = new THREE.Group(), dogG = new THREE.Group(); windBlades.position.set(0, 3.3, 1.84); sledG.add(windBlades, sled2, dogG);
+  if (save.stage === 5) { House.mill(sledG, 0); House.sails(windBlades); House.mill(sled2, 1); House.mill(dogG, 2); }
   const sledEnt = ent('風車', BLD.sled[0], BLD.sled[1], BLD.sled[2], sledG);
   // 🧑‍🌾 稻草人（麥田旁兩個小黃格；立起來烏鴉就不敢來）
   const SCARES = [[-18, -9], [-8, -9]];
