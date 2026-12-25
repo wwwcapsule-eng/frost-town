@@ -44,7 +44,7 @@ if (save.stage === 6) stage6 = (() => {
   const C = { rock: 0x8e969f, rockD: 0x6f7882, rockL: 0xb4bcc5, snow: 0xf2f8fc, stone: 0xa7afb8, slate: 0x4b5661, wood: 0x9a6a3c };
 
   // ---- 地面、北邊的山、圍欄（蔬菜牆）、森林 ----
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48), mat(0xcabf9f)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; root.add(ground);
+  Ground.stage(6, root);                                             // 地面的樣子在 ground.js
   { const m = [[-26, 8, -26, 12, 8], [-8, 11, -30, 14, 10], [12, 9, -28, 13, 9], [28, 8, -24, 11, 8], [-40, 6, -12, 10, 7], [42, 7, -14, 10, 7]];   // 北邊岩山（溫室、蒸氣口靠在草地）
     m.forEach(([x, h, z, rx, rz], i) => { ell(mat(i % 2 ? 0xcdb9a0 : 0xb9a58e), rx, h, rz, x, 0, z); ell(mat(C.snow), rx * 0.62, h * 0.4, rz * 0.62, x, h * 0.72, z); }); }
   const fenceG = new THREE.Group(); root.add(fenceG);
