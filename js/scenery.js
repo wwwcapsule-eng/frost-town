@@ -27,7 +27,7 @@ const Scenery = (() => {
       ico: (rx, ry, rz, c, x, y, z, ...q) => put(ICO, rx, ry, rz, c, x, y, z, ...q), ball: (rx, ry, rz, c, x, y, z, ...q) => put(BALL, rx, ry, rz, c, x, y, z, ...q),
       done(parent, shadow = true) {
         const mk = (p, n, c, m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); if (n) g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); if (c) g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); const o = new THREE.Mesh(g, m); o.userData.noInk = true; parent.add(o); return o; };
-        const o = mk(pos, nor, col, new THREE.MeshToonMaterial({ gradientMap: TOON, vertexColors: true, color: 0xd4d4d4 })); o.castShadow = shadow; o.receiveShadow = true;
+        const o = mk(pos, nor, col, new THREE.MeshToonMaterial({ gradientMap: TOON, vertexColors: true, color: save.stage === 2 ? 0xadadad : 0xd4d4d4 })); o.castShadow = shadow; o.receiveShadow = true;
         if (ink.length) { const k = mk(ink, null, null, INK); k.userData.isInk = true; } return o;
       },
     };
