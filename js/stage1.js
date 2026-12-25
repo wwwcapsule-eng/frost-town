@@ -74,7 +74,7 @@ const stage1 = (() => {
     const sc = 0.85 + rnd() * 0.35; g.position.set(x, 0, z); g.rotation.y = rnd() * 6; g.scale.setScalar(sc); root.add(g);
     forest.push({ g, x, z, sc, hp: CFG1.treeHp, alive: true, t: 0, shake: 0 });
   }
-  ell(mat(0x95b7d4), 8.8, 2.3, 6.4, HILL[0], 0.1, HILL[1], root);                  // 大雪堆的底：一座寬寬的雪山，上面擠著可以挖的雪堆
+  Scenery.mound(root, HILL[0], HILL[1]);                  // 大雪堆的底：一座寬寬的雪山，上面擠著可以挖的雪堆
   const rackG = new THREE.Group(); rackG.position.set(WOOD[0], 0, WOOD[1]); root.add(rackG);       // v1.41（作者：那堆木頭穿模、沒作用）：改成「揹架」——兩根木柱掛揹包，前面的綠格升級揹包；升級越多掛越多個
   [-0.8, 0.8].forEach(x => { const p = box(0.16, 1.9, 0.16, mats.trunk); p.position.set(x, 0.95, 0); rackG.add(p); }); { const cb = box(1.9, 0.14, 0.14, mats.trunk); cb.position.set(0, 1.75, 0); rackG.add(cb); }
   [[-0.5, 0.55, 0.0], [0.5, 0.55, 0.0], [0, 0.55, 0.0]].forEach(([x], i) => { const g = new THREE.Group(); g.position.set(x, 0, 0.12); rackG.add(g); const st1 = box(0.05, 0.3, 0.05, mats.trunk); st1.position.y = 1.55; g.add(st1);
