@@ -557,12 +557,10 @@ function addTent(i) {
   const [x, z] = TENTS[i];
   if (i < save.tentUp) { tentHouses.push(addBuilding('帳篷屋' + i, houseMesh(x, z), 1.3)); return; } // 改建過的：木屋
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.PI / 2; scene.add(g); // 門朝東邊主路
-  if (MODELS.tent) g.add(MODELS.tent.clone());
-  else { const c = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.3, 4), M(0xc9a36b)); c.position.y = 0.65; c.rotation.y = Math.PI / 4; c.castShadow = true; g.add(c); }
+  if (save.stage === 2) House.campTent(g, i);                      // v1.59j：獸皮帳篷（原本的模型遠看像桌子）
   g.prop = { x, z, r: 1 }; props.push(g.prop); tentGs[i] = g;
 }
 for (let i = 0; i < save.tents; i++) addTent(i);
-loadModel('tent', 'assets/models/kaykit/bld/tent.gltf', 1.5, () => tentGs.forEach(g => { if (g) { g.clear(); g.add(MODELS.tent.clone()); } }));
 let tentUpUnlock = null;
 function addTentUpUnlock() {                                      // 改建格放在帳篷東邊門口前；蓋了倉庫、還有帳篷沒改建才出現
   if ((tentUpUnlock && !tentUpUnlock.done) || !save.wh || save.tentUp >= save.tents) return;
@@ -587,20 +585,21 @@ if (save.tents < TENTS.length) {
 }
 
 // ===== 中央火爐＋暖氣圈：圈內的建築才會運作；柴剩不到一半圈子開始縮小，燒光就全部凍住 =====
+buildFence();                                                    // house.js 載好了，換成原木柵
 const FX = 0, FZ = -3 * TS; props.push({ x: FX, z: FZ, r: 0.6 }); // 營火不能穿過去
 const furnace = { fuel: save.fuel ?? CFG.fuelMax, pend: 0, r: 0, out: false };
 const fg = new THREE.Group();
 const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.7, 8), M(0x8a8f99)); stone.userData.ink = true; stone.position.y = 0.35; stone.castShadow = stone.receiveShadow = true; fg.add(stone);
-const flame = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.2, 6), new THREE.MeshBasicMaterial({ color: 0xff8a1f })); flame.position.y = 1.2; fg.add(flame);
+const flameGeo = new THREE.ConeGeometry(0.55, 1.2, 8, 3); { const P = flameGeo.attributes.position, c = []; for (let i = 0; i < P.count; i++) { const t = P.getY(i) / 1.2 + 0.5; c.push(1, t < 0.4 ? 0.82 - t * 0.5 : 0.62 - (t - 0.4) * 0.6, t < 0.4 ? 0.3 - t * 0.5 : 0.1); if (t > 0.2 && t < 0.5) { P.setX(i, P.getX(i) * 1.18); P.setZ(i, P.getZ(i) * 1.18); } } flameGeo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); }   // 底下黃、往上變橘紅，中間鼓一點
+const flame = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ vertexColors: true })); flame.position.y = 1.2; fg.add(flame);
 // 石爐（營火 Lv4～6）：石砌方爐＋煙囪，換掉原本的石圈
-const stoveG = new THREE.Group(); fg.add(stoveG);
-const sBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 2.2), M(0x6f747d)); sBase.position.y = 0.5; sBase.castShadow = sBase.receiveShadow = true; stoveG.add(sBase);
-const sChim = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.6, 0.5), M(0x5a5f68)); sChim.position.set(0.65, 1.6, -0.65); sChim.castShadow = true; stoveG.add(sChim);
+const stoveG = new THREE.Group(), stoveX = new THREE.Group(), stoveK = new THREE.Group(); stoveG.add(stoveX, stoveK); fg.add(stoveG);   // stoveX＝Lv5 煙囪、stoveK＝Lv6 吊鍋（外形在 house.js）
+if (save.stage === 2) { House.stove(stoveG, 2); House.chimney(stoveX, 2); House.kettle(stoveK); }
 fg.position.set(FX, 0, FZ); scene.add(fg);
 loadModel('campfire', 'assets/models/survival/campfire-pit.glb', 0.7, () => { const m = MODELS.campfire.clone(); m.position.y = -0.35; stone.material = new THREE.MeshBasicMaterial({ visible: false }); stone.add(m); }); // 石圈隱形、模型掛在它底下，石爐時一起藏起來
 const fireLv = () => 1 + save.territory + save.stove;              // 營火等級：Lv1～3 營火（＝領地）、Lv4～6 石爐（企劃 9.3）
 const fireName = () => save.stove ? '石爐' : '營火';
-function updateStoveLook() { stoveG.visible = save.stove > 0; stone.visible = !save.stove; flame.position.y = save.stove ? 1.4 + 0.15 * save.stove : 1.2; }
+function updateStoveLook() { stoveG.visible = save.stove > 0; stoveX.visible = save.stove > 1; stoveK.visible = save.stove > 2; stone.visible = !save.stove; flame.position.y = save.stove ? 1.65 : 1.2; }
 updateStoveLook();
 const heatRing = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 96), new THREE.MeshBasicMaterial({ color: 0xff9a3c, transparent: true, opacity: 0.8, depthWrite: false }));
 const heatFill = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0.1, depthWrite: false }));
@@ -689,16 +688,9 @@ const mine = { g: new THREE.Group(), label: makeLabel(), binLabel: makeLabel(), 
 const darkMat = M(0x121317);
 {
   const g = mine.g;
-  const hill = new THREE.Mesh(new THREE.IcosahedronGeometry(2.6, 1), new THREE.MeshToonMaterial({ color: 0x6b7280, gradientMap: TOON, flatShading: true }));
-  hill.scale.set(0.8, 0.85, 1.15); hill.position.set(MINE.x, 0.25, MINE.z); hill.castShadow = hill.receiveShadow = true; g.add(hill);
-  const cap = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mats.leafSnow); // 山頂一小片積雪，看得出是岩山
-  cap.scale.set(0.9, 0.35, 1.3); cap.position.set(MINE.x - 0.3, 2.3, MINE.z); g.add(cap);
-  const face = box(0.7, 2.4, 3.4, mats.rock); face.position.set(MINE_FX - 0.35, 1.2, MINE.z); g.add(face); // 坑口切平的岩壁
+  if (save.stage === 2) { const h = new THREE.Group(); h.position.set(MINE.x, 0, MINE.z); g.add(h); House.mineHill(h); }   // 山、坑口的原木架（v1.59j，外形在 house.js）
   const hole = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.7), new THREE.MeshBasicMaterial({ color: 0x0b0c0f, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); // 黑洞口貼在岩壁上，不閃
   hole.rotation.y = Math.PI / 2; hole.position.set(MINE_FX + 0.03, 0.85, MINE.z); g.add(hole);
-  [-1.05, 1.05].forEach(o => { const p = box(0.22, 2, 0.22, mats.wood); p.position.set(MINE_FX + 0.12, 1, MINE.z + o); g.add(p); }); // 木框
-  const top = box(0.3, 0.26, 2.6, mats.wood); top.position.set(MINE_FX + 0.12, 2.05, MINE.z); g.add(top);
-  const snowTop = box(0.34, 0.08, 2.6, mats.leafSnow); snowTop.position.set(MINE_FX + 0.12, 2.22, MINE.z); g.add(snowTop);
   mine.boards = new THREE.Group();                                // 還沒開採：坑口釘著交叉木頭
   [0.6, -0.6].forEach(r => { const b = box(0.08, 0.22, 2.3, mats.trunk); b.rotation.x = r; b.position.set(MINE_FX + 0.08, 0.9, MINE.z); mine.boards.add(b); });
   g.add(mine.boards); scene.add(g);
@@ -754,12 +746,9 @@ function updateMine(dt) {
 const quarry = { g: new THREE.Group(), label: makeLabel() };
 {
   const g = quarry.g, fx = QUARRY.x + 1.5;                      // fx＝切平的岩壁正面
-  const hill = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2, 1), new THREE.MeshToonMaterial({ color: 0x7d8490, gradientMap: TOON, flatShading: true }));
-  hill.scale.set(0.75, 0.75, 1.05); hill.position.set(QUARRY.x - 0.3, 0.2, QUARRY.z); hill.castShadow = hill.receiveShadow = true; g.add(hill);
-  [[2.2, 3.6, 0], [1.5, 2.6, 0.45], [0.8, 1.6, 0.9]].forEach(([h, w, o]) => { const s = box(0.6, h, w, mats.rock); s.position.set(fx - 0.6 + o, h / 2, QUARRY.z); g.add(s); }); // 一階一階切下來的岩壁
-  const cap = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9, 1), mats.leafSnow); cap.scale.set(0.8, 0.3, 1.1); cap.position.set(QUARRY.x - 0.6, 1.75, QUARRY.z); g.add(cap);
+  if (save.stage === 2) { const h = new THREE.Group(); h.position.set(QUARRY.x, 0, QUARRY.z); g.add(h); House.quarryCliff(h); }   // 一階一階切下來的岩壁、吊臂（v1.59j）
   quarry.blocks = new THREE.Group();                             // 開採後：岩壁前一疊切好的石塊
-  for (let i = 0; i < 4; i++) { const b = box(0.55, 0.35, 0.45, mats.stone); b.position.set(fx + 1.6 + (i % 2) * 0.6, 0.18 + (i >> 1) * 0.36, QUARRY.z + 1.7); quarry.blocks.add(b); }
+  if (save.stage === 2) { House.blocks(quarry.blocks); quarry.blocks.position.set(fx + 1.5, 0, QUARRY.z + 1.7); }
   quarry.blocks.visible = !!save.quarry; g.add(quarry.blocks); scene.add(g);
   quarry.label.scale.set(3, 1.5, 1); quarry.label.position.set(QUARRY.x, 3.2, QUARRY.z); quarry.label.set(['🪨 採石場']); scene.add(quarry.label);
 }

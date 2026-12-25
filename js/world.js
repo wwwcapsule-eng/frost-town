@@ -322,7 +322,12 @@ function inGate(x, z, m = 0.3, open = false) { return GATES.some(g => { if (open
 function gatePoint(g, r) { const ux = Math.round(Math.cos(g.a)), uz = Math.round(Math.sin(g.a)), o = g.off || 0; return [ux * r - uz * o, uz * r + ux * o]; }
 const fencePosts = new THREE.Group(); scene.add(fencePosts);
 function buildFence() {
-  fencePosts.clear();
+  fencePosts.children.forEach(o => { o.geometry.dispose(); }); fencePosts.clear();
+  if (typeof House !== 'undefined' && save.stage === 2) {         // v1.59j：一根根削尖的原木（外形在 house.js）；第一次呼叫時 house.js 還沒載入，先用下面的方柱
+    const segs = [], n = Math.round(FENCE_R * 2 / 0.42);
+    for (let s = 0; s < 4; s++) { let run = []; for (let i = 0; i <= n; i++) { const t = -FENCE_R + i * FENCE_R * 2 / n, [x, z] = [[t, -FENCE_R], [t, FENCE_R], [-FENCE_R, t], [FENCE_R, t]][s]; if (inGate(x, z, 0)) { if (run.length) segs.push(run); run = []; } else run.push([x, z, s > 1 ? Math.PI / 2 : 0]); } if (run.length) segs.push(run); }
+    House.palisade(fencePosts, segs); return;
+  }
   const n = Math.round(FENCE_R * 2 / 1.05);                       // 邊變長，柱子間距維持差不多
   for (let s = 0; s < 4; s++) for (let i = 0; i <= n; i++) {
     const t = -FENCE_R + i * FENCE_R * 2 / n, [x, z] = [[t, -FENCE_R], [t, FENCE_R], [-FENCE_R, t], [FENCE_R, t]][s];
