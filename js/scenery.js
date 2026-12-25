@@ -14,7 +14,7 @@ const Scenery = (() => {
   function bucket() {
     const pos = [], nor = [], col = [], ink = [];
     const put = (geo, sx, sy, sz, color, x, y, z, rx = 0, ry = 0, rz = 0, edge = 0.035, snow) => {
-      _q.setFromEuler(_e.set(rx, ry, rz)); const P = geo.attributes.position, V = geo.attributes.normal;
+      _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')); const P = geo.attributes.position, V = geo.attributes.normal;
       _m.compose(_v.set(x, y, z), _q, _n.set(sx, sy, sz)); const out = []; for (let i = 0; i < P.count; i++) { _v.fromBufferAttribute(P, i).applyMatrix4(_m); out.push(_v.x, _v.y, _v.z); }
       const flat = geo === ICO || geo === BALL;
       for (let i = 0; i < P.count; i += 3) { let nx, ny, nz; if (flat) { const a = i * 3, ux = out[a + 3] - out[a], uy = out[a + 4] - out[a + 1], uz = out[a + 5] - out[a + 2], wx = out[a + 6] - out[a], wy = out[a + 7] - out[a + 1], wz = out[a + 8] - out[a + 2]; _n.set(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx).normalize(); nx = _n.x; ny = _n.y; nz = _n.z; }
