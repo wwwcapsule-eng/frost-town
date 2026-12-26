@@ -759,7 +759,7 @@ if (save.stage === 7) stage7 = (() => {
     heroActs(dt, X, Z); economy(dt, X, Z); smithy(dt, X, Z); payPads(dt, X, Z);
     updatePeople(dt); updateWorkers(dt); updateHares(dt); updateWolves(dt); updateEnts(dt); updateTowers(dt); waves(dt); disaster(dt);
     if (hero.hit > 0) hero.hit -= dt; player.flash.forEach(mt => mt.emissive && mt.emissive.setHex(hero.hit > 0 ? 0x661111 : 0));
-    if (!wolves.length && dist(X, Z, FIRE[0], FIRE[1]) < 7) hero.hp = Math.min(CFG.playerHp, hero.hp + CFG.heal * dt);
+    if (!wolves.some(w => dist(X, Z, w.x, w.z) < 10) && dist(X, Z, FIRE[0], FIRE[1]) < 7) hero.hp = Math.min(CFG.playerHp, hero.hp + CFG.heal * dt);
     if (hero.hp <= 0) { const lose = bag.splice(Math.ceil(bag.length / 2)); lose.forEach(b => stackRoot.remove(b.m)); restackBag(); player.position.set(0, 0, 7.6); car.ride = false; hero.hp = CFG.playerHp; toast(lose.length ? '被打倒了！掉了 ' + lose.length + ' 個東西' : '被打倒了！'); beep(140, 0.5, 'sawtooth', 0.07, 0.5); }
     movers(1);
     // 鏡頭

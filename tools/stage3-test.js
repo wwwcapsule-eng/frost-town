@@ -40,6 +40,7 @@ window.stage3Test = async function () {
   st.waveT = 9999; let g0 = 0; P.position.set(0, 0, 12); while (S.wolves.length && g0++ < 160) tick(0.5);   // 先等自然來的狼打完，再專門測 4 隻
   S.ents.forEach(e => { e.hp = e.max; e.broken = false; e.g.position.y = 0; });      // 前面的狼可能咬壞某一側的塔，塔壞了那側的狼就要主角自己去打，不是這一項要測的
   S.spawnWave(4, false); tick(50); ok(S.wolves.length === 0, '4 隻狼 50 秒內被打倒（剩 ' + S.wolves.length + '）');
+  S.spawnWave(1, false); { const w = S.wolves[0], h = __game.hero; h.hp = 30; for (let i = 0; i < 60; i++) { w.x = 0; w.z = 60; P.position.set(0, 0, 6); h.hp = Math.max(h.hp, 1); S.step ? S.step(0.05) : tick(0.05); } ok(h.hp > 40, '遠處還有狼，站在火邊也會回血（30→' + Math.round(h.hp) + '）'); w.hp = 0; tick(2); }
   ok(S.ents.every(e => isFinite(e.hp)) && isFinite(st.fuel) && isFinite(__game.player.position.x), '數值沒有 NaN');
   // 5. 囤貨、居民湊滿 → 雪崩 → 被埋 → 挖開
   S.store.stone = 90; S.store.coal = 60; S.store.smoked = 30; S.store.plank = 200; st.pop = 30; st.fuel = 90; st.retryT = 0; st.waveT = 9999; tick(1);
