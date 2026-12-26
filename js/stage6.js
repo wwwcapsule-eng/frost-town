@@ -655,7 +655,7 @@ if (save.stage === 6) stage6 = (() => {
     updatePeople(dt); updateWorkers(dt); updateHares(dt); updateWolves(dt); updateEnts(dt); updateTowers(dt); waves(dt); disaster(dt);
     // 被打：閃紅、血量歸零回營地掉一半揹包；在石爐旁慢慢回血
     if (hero.hit > 0) hero.hit -= dt; player.flash.forEach(mt => mt.emissive && mt.emissive.setHex(hero.hit > 0 ? 0x661111 : 0));
-    if (!wolves.length && dist(X, Z, FIRE[0], FIRE[1]) < 7) hero.hp = Math.min(CFG.playerHp, hero.hp + CFG.heal * dt);
+    if (!wolves.some(w => dist(X, Z, w.x, w.z) < 10) && dist(X, Z, FIRE[0], FIRE[1]) < 7) hero.hp = Math.min(CFG.playerHp, hero.hp + CFG.heal * dt);
     if (hero.hp <= 0) { const lose = bag.splice(Math.ceil(bag.length / 2)); lose.forEach(b => stackRoot.remove(b.m)); restackBag(); player.position.set(0, 0, 12); hero.hp = CFG.playerHp; toast(lose.length ? '被打倒了！掉了 ' + lose.length + ' 個東西' : '被打倒了！'); beep(140, 0.5, 'sawtooth', 0.07, 0.5); }
     // 鏡頭
     if (shake > 0) shake = Math.max(0, shake - dt * 0.1);
