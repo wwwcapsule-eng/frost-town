@@ -14,7 +14,7 @@
   /* 手機介面分區（v0.55）：左上＝錢、人口、城市等級；中上＝血量、營火、目標；右上＝選單；左下＝背包；右下＝規劃 */
   #hud{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none}
   #ver{font-size:12px;font-weight:900;color:#25415e;text-shadow:0 1px 0 #fff;padding-left:4px}
-  #bl{position:fixed;left:10px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(100vw - 130px);display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none} /* v1.01（畫面檢查抓到：第 4 格被規劃按鈕蓋住）：左下整組不超過按鈕，放不下就往上換行，倉庫列跟著往上推 */
+  #bl{position:fixed;left:10px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(100vw - 142px);display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none} /* v1.01（畫面檢查抓到：第 4 格被規劃按鈕蓋住）：左下整組不超過按鈕，放不下就往上換行，倉庫列跟著往上推 */
   #bag{display:flex;flex-wrap:wrap-reverse;gap:6px}
   #bag .pill{min-width:0;padding:3px 9px 3px 6px}
   #pStore.tight{font-size:14px;padding:3px 8px 3px 6px} #pStore.tight b{font-size:16px}
@@ -40,6 +40,7 @@
     text-align:center;text-wrap:balance;pointer-events:none;box-shadow:0 2px 0 rgba(0,0,0,.12)}
   #topc{position:fixed;top:calc(102px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(340px, calc(100vw - 24px));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
   #topc #goal, #topc #alert{position:static !important;transform:none !important}
+  #topc #hint, #topc #toast, #topc #camHint{position:static !important;transform:none !important;box-sizing:border-box;max-width:100%} /* v1.59k */
   #topc #alert{max-width:100%} /* v1.59h：長的提示原本會頂到手機左右兩邊 */
   #goal.done{background:#ffd34d;animation:bump .4s}
   #alert{position:fixed;top:calc(138px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(200,40,40,.88);color:#fff;
@@ -114,16 +115,13 @@
   <div class="bar" id="hpBar"><i></i><span>❤️ <b id="hp">100</b></span></div>
   <div class="bar" id="fuelBar"><i></i><span>🔥 <em id="fireName" style="font-style:normal">營火</em> <b id="fuel">100</b>%</span></div>
 </div>
-<div id="topc"><div id="goal"></div><div id="alert"></div></div><!-- v1.02：目標變兩行時，說明列自動往下讓 -->
+<div id="topc"><div id="goal"></div><div id="alert"></div><div id="camHint">🎥 視角模式（不能走路）<br>☝️ 一指滑動：轉方向<br>✌️ 兩指捏開／捏合：放大縮小<br>再按「✅ 回去走路」就能走</div><div id="hint"></div><div id="toast"></div></div><!-- v1.59k：操作說明、視角說明、通知也放進同一條，由上往下排，同時出現時不會疊在一起 --><!-- v1.02：目標變兩行時，說明列自動往下讓 -->
 <div id="vignette"></div>
 <div id="frost"></div>
-<div id="toast"></div>
-<div id="hint"></div>
 <div id="joy"><div id="knob"></div></div>
 <button id="reset" aria-label="選單">☰</button>
 <button id="planBtn">🏗️ 規劃</button>
 <button id="camBtn">🎥 轉視角</button>
-<div id="camHint">🎥 視角模式（不能走路）<br>☝️ 一指滑動：轉方向<br>✌️ 兩指捏開／捏合：放大縮小<br>再按「✅ 回去走路」就能走</div>
 <div id="planBar"><div id="planTip"></div><div class="row">
   <button data-k="house">🏠 民房<br><small id="pkHouse"></small></button>
   <button data-k="heater">🔥 暖氣塔<br><small id="pkHeater"></small></button>

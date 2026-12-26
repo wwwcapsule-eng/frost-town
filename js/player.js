@@ -184,6 +184,7 @@ const isTouch = matchMedia('(pointer: coarse)').matches;
 let hintOn = save.cash === 0 && !save.bag && !save.axe;
 $('hint').textContent = isTouch ? '按住畫面拖曳來移動\n走到樹旁邊會自動砍' : 'WASD／方向鍵移動\n滾輪縮放、按住右鍵拖曳轉視角';
 $('hint').style.whiteSpace = 'pre-line';
+if (!isTouch) $('camHint').innerHTML = '🎥 視角模式（不能走路）<br>🖱️ 按住拖曳：轉方向<br>滾輪：放大縮小<br>再按「✅ 回去走路」就能走';   // v1.59k：電腦上原本也寫手指的操作
 if (!hintOn) $('hint').style.display = 'none';
 
 // ===== 操作：浮動搖桿＋鍵盤 =====

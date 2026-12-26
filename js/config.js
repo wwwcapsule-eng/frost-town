@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.59j';
+const VERSION = '1.59k';
 
 // ===== 數值（之後平衡都改這裡） =====
 const CFG = {
