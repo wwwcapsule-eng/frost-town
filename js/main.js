@@ -490,7 +490,7 @@ function loop() {
   renderer.render(scene, camera);
 }
 loop();
-addEventListener('visibilitychange', () => { if (document.hidden) writeSave(); });
+addEventListener('visibilitychange', () => { if (document.hidden) writeSave(); }); addEventListener('pagehide', () => writeSave());   // iPhone 滑掉分頁時有時只有 pagehide
 // 選單：換關卡會先存好目前這一關，再切到另一關的存檔
 function showMenu(on) {
   $('menu').style.display = on ? 'flex' : 'none'; paused = on;
@@ -522,6 +522,11 @@ if (firstRun) {
   let old = null; try { old = localStorage.getItem('frost-town-save-v1'); } catch (e) {}
   if (old) { try { localStorage.setItem(MODE_KEY, 'tutorial'); } catch (e) {} }
   else { resetting = true; showMenu(true); }
+}
+if (save.stage === 2) {                                            // v1.59n：背著的東西、付到一半的格子放回去
+  for (const k of Hold.bag()) if (mats[k] && countOf(k) < capacity()) { const m = new THREE.Mesh(logGeo, mats[k]); m.castShadow = true; m.userData.type = k; stackRoot.add(m); carried.push(m); } restack();
+  for (const u of unlocks) if (!u.done && !u.paid) u.paid = Hold.take(holdKey(u)) || 0;     // 塔、獵人、伐木場的格子建好後才被移到定位，這裡再認領一次
+  Hold.src = () => ({ bag: carried.map(m => m.userData.type).concat(flies.filter(f => f.toBack).map(f => f.toBack)), paid: Object.fromEntries(unlocks.filter(u => !u.done && u.paid > 0).map(u => [holdKey(u), u.paid])) });
 }
 window.__game = { horde, blizzard, hunters, tentGs, camera, coldOver, fireStage: () => fireStage, raidCount, plan, setPlan, planPointer, canBuild, heaters, piles, shovelers, spawnPile, seam, mine, coldWave, hero, save, furnace, houses, player, carried, mills, unlocks, trees, bears, gate, buildings, towers, step, render: () => renderer.render(scene, camera) }; // 測試用
 if (/check/.test(location.search)) document.body.appendChild(Object.assign(document.createElement('script'), { src: 'tools/layout-check.js' })); // 本機畫面自動檢查（tools/layout-check.js）
