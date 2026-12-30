@@ -614,8 +614,8 @@ if (save.stage === 7) stage7 = (() => {
   let hammerT = 0;
 
   function economy(dt, X, Z) {
-    // 火：丟焦炭、木板（手上有）；倉庫蓋好後自動補焦炭
-    if (dist(X, Z, FIRE[0], FIRE[1]) < 3.4 && st.fuel < (moving ? 60 : 99) && (fireT2 -= dt) <= 0) { fireT2 = 0.18; if (takeBag('coal')) { st.fuel = Math.min(100, st.fuel + CF.coalFuel); sfx.coin(); } else if (takeBag('plank')) { st.fuel = Math.min(100, st.fuel + CF.plankFuel); sfx.coin(); } }
+    // 火：丟焦炭、木板（手上有）；倉庫蓋好後自動補焦炭。半徑要比箭頭指的位置（S.geo.fire）寬半格以上，不然人站在箭頭上卻丟不進去
+    if (dist(X, Z, FIRE[0], FIRE[1]) < 4.2 && st.fuel < (moving ? 60 : 99) && (fireT2 -= dt) <= 0) { fireT2 = 0.18; if (takeBag('coal')) { st.fuel = Math.min(100, st.fuel + CF.coalFuel); sfx.coin(); } else if (takeBag('plank')) { st.fuel = Math.min(100, st.fuel + CF.plankFuel); sfx.coin(); } }
     if (st.b.wh && st.fuel < 70 && store.coal > 4 && (feedT -= dt) <= 0) { feedT = 1.5; store.coal--; st.fuel = Math.min(100, st.fuel + CF.coalFuel); floatText('📦→🔥', FIRE[0] - 1.6, FIRE[1], '#ffd34d'); }
     const wr = whG.rotation.y, wzx = BLD.wh[0] + Math.sin(wr) * 2.6, wzz = BLD.wh[1] + Math.cos(wr) * 2.6;
     if (st.b.wh && dist(X, Z, wzx, wzz) < 3.0 && (whDepT -= dt) <= 0) { const t = ['stone', 'coal', 'plank'].find(k => bagN(k) > 0 && store[k] < storeCap()); if (t) { whDepT = 0.12; takeBag(t); store[t]++; sfx.coin(); } else { const x = ['stone', 'coal', 'plank'].find(k => bagN(k) > 0); if (x && bag.length >= capN()) { whDepT = 0.12; while (takeBag(x)) save.cash++; toast('📦 倉庫滿了，多的換成錢'); sfx.coin(); } } }
@@ -802,7 +802,7 @@ if (save.stage === 7) stage7 = (() => {
   };
   S.spots = [[0, 7.6], [0, -7], [2.4, -7.4], [-4.9, -6.6], [5.2, -6.6], [2.9, -3.4], [-2.9, -3.4], [-12, -3.6], [-16.2, -3.8], [-8.2, -3.4], [-5.2, 0.4], [-12.9, 0.6], [-6.5, 2], [-3.4, 5.7], [3.4, 6.7], [3.2, 3.6], [7, -1], [11, 3], [-13, 5.6], [13, 5.6], [-13, 13.4], [13, 13.4], [-3.6, 14.6], [3.6, 14.6], [0, 19.2], [-8, 17.6], [8, 17.6], [12.6, 20], [-15, 9], [15, 9]];
   // 給工具看的版面資料（帶路箭頭、自動玩家不寫死座標）
-  S.geo = { valid, via, fire: [0, 6.9], cold: [0, 7.6], grill: [0, 11.6], store: () => { const b = st.b.wh ? BLD.wh : BLD.tent, a = faceFire(b[0], b[1]); return [b[0] + Math.sin(a) * 2.5, b[1] + Math.cos(a) * 2.5]; }, wood: [-27.5, 13], hare: [-27, 6], anvil: STAND.sled, gong: () => { const i = gongNow(); return i < 0 ? null : [GONGS[i][0] + (i ? -1.6 : 1.6), GONGS[i][1]]; }, road: ROAD };
+  S.geo = { valid, via, fire: [0, 6.6], cold: [0, 7.6], grill: [0, 11.6], store: () => { const b = st.b.wh ? BLD.wh : BLD.tent, a = faceFire(b[0], b[1]); return [b[0] + Math.sin(a) * 2.5, b[1] + Math.cos(a) * 2.5]; }, wood: [-27.5, 13], hare: [-27, 6], anvil: STAND.sled, gong: () => { const i = gongNow(); return i < 0 ? null : [GONGS[i][0] + (i ? -1.6 : 1.6), GONGS[i][1]]; }, road: ROAD };
   S.mig = mig; S.herd = herd; S.car = car; S.gongNow = gongNow; S.via = via; S.height = height;
   S.STAND = STAND; S.BLD = BLD; S.state = st; S.step = step; S.pads = pads; S.ents = ents; S.bag = bag; S.wolves = wolves; S.workers = workers; S.store = store; S.GOALS = GOALS; S.CF = CF; S.beds = beds; S.upN = upN; S.hudText = hudText; S.lacks = lacks; S.cashFree = cashFree; S.spawnWave = spawnWave; S.applyLooks = applyLooks; S.addWorkers = addWorkers; S.addBag = addBag; S.selfSufficient = selfSufficient; S.addCustomer = addCustomer; S.syncFolks = syncFolks; S.finish = finish; S.queue = queue; S.hares = hares; S.forest = forest;
   S.enter = () => {
