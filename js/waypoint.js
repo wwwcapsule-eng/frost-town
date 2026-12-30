@@ -117,14 +117,27 @@ const waypoint = (() => {
     if (S.wolves && S.wolves.length) { const w = near(S.wolves); return w && D(w.x, w.z) > 9 && hero.hp > 45 ? { x: w.x, z: w.z, foe: true } : null; }
     return S === stage1 ? goal1(S) : S.geo ? goal7(S) : goal3(S);
   }
-  // 圍欄裡外不同邊就先指向門
+  // 圍欄裡外不同邊就先指向門。v1.59o：改成真的找最短的路（門裡、門外、圍欄外四個角當路口，走不過圍欄的不連）。
+  // 以前只比「到門多遠＋門到目的地多遠」，沒看中間隔著圍欄：人在南門邊、要去北邊山腳，箭頭會叫人出南門、出去又叫人進來，在門口來回好幾分鐘
+  const webs = {};
+  function web(one) {
+    const k = one ? 1 : 3; if (webs[k]) return webs[k];
+    const R = one ? { x0: -15, x1: 15, z0: -3, z1: 24 } : { x0: -18, x1: 18, z0: -6, z1: 26 }, G = [[0, R.z0, 0, -1], [0, R.z1, 0, 1]]; if (one) G.push([R.x0, 8.5, -1, 0], [R.x1, 8.5, 1, 0]);
+    const inn = (x, z) => x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1;
+    const cut = (a, b) => { for (let i = 0; i <= 24; i++) if (inn(a.x + (b.x - a.x) * i / 24, a.z + (b.z - a.z) * i / 24)) return true; return false; };
+    const N = []; G.forEach((q, g) => { for (const s of [1.4, -1.4]) N.push({ x: q[0] + q[2] * s, z: q[1] + q[3] * s, g, in: s < 0 }); });
+    for (const x of [R.x0 - 2, R.x1 + 2]) for (const z of [R.z0 - 2, R.z1 + 2]) N.push({ x, z, g: -1, in: false });
+    const link = (a, b) => (a.in && b.in) || (a.g >= 0 && a.g === b.g) || (!a.in && !b.in && !cut(a, b)), len = (a, b) => link(a, b) ? Math.hypot(a.x - b.x, a.z - b.z) : 1e9;
+    return webs[k] = { G, N, inn, len };
+  }
   function viaGate(S, t) {
     if (S.geo) { const v = S.via(player.position.x, player.position.z, t.x, t.z); return { x: v[0], z: v[1] }; }
-    const R = S === stage1 ? { x0: -15, x1: 15, z0: -3, z1: 24 } : { x0: -18, x1: 18, z0: -6, z1: 26 }, inn = (x, z) => x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1, p = player.position, a = inn(p.x, p.z), b = inn(t.x, t.z);
-    if (a && b) return t; const G = [[0, R.z0, 0, -1], [0, R.z1, 0, 1]]; if (S === stage1) G.push([R.x0, 8.5, -1, 0], [R.x1, 8.5, 1, 0]);
-    if (!a && !b) { let hit = false; for (let i = 1; i < 20 && !hit; i++) hit = inn(p.x + (t.x - p.x) * i / 20, p.z + (t.z - p.z) * i / 20); if (!hit) return t; }
-    const s = a ? 1.4 : -1.4, w = G.map(q => ({ x: q[0] + q[2] * s, z: q[1] + q[3] * s, gx: q[0], gz: q[1] })).sort((u, v) => D(u.gx, u.gz) + Math.hypot(u.gx - t.x, u.gz - t.z) - D(v.gx, v.gz) - Math.hypot(v.gx - t.x, v.gz - t.z))[0];
-    return D(w.gx, w.gz) < 1.5 && !(!a && !b) ? t : w;
+    const { G, N, inn, len } = web(S === stage1), p = player.position, end = q => ({ x: q.x, z: q.z, in: inn(q.x, q.z), g: G.findIndex(g => Math.hypot(q.x - g[0], q.z - g[1]) < 1.6) }), a = end(p), b = end(t);   // 站在門口＝裡外兩邊都通
+    if (len(a, b) < 1e9) return t;
+    const d = N.map(n => len(n, b)), left = new Set(N.keys());                                             // 從目的地往回算每個路口還有多遠
+    while (left.size) { let u = -1; for (const i of left) if (u < 0 || d[i] < d[u]) u = i; left.delete(u); for (const i of left) d[i] = Math.min(d[i], d[u] + len(N[i], N[u])); }
+    let w = 0, best = Infinity; N.forEach((n, i) => { const c = len(a, n) + d[i]; if (D(n.x, n.z) > 0.05 && c < best) { best = c; w = i; } });
+    return N[w];
   }
   let T = 0, calcT = 0, goal = null, show = 0, hang = 0, lastKey = '';
   function step(dt) {
