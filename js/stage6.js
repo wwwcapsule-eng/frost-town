@@ -454,11 +454,11 @@ if (save.stage === 6) stage6 = (() => {
   const cashFree = () => Math.max(0, save.cash - (st.goal >= 3 && st.goal <= 6 ? hirePrice('sled') + hirePrice('hunter') : 0));
   let keepT = 0, padX = 0, padZ = 0, moving = false, bedHintT = 0;
   function payPads(dt, X, Z) {
-    keepT -= dt; moving = Math.hypot(X - padX, Z - padZ) > dt * 1.5; padX = X; padZ = Z; bedHintT -= dt;
+    keepT -= dt; moving = Math.hypot(X - padX, Z - padZ) > dt * 1.5; padX = X; padZ = Z; bedHintT -= dt; const still = Hold.still(X, Z);
     for (const p of pads) {
       p.vis = !!p.show() && !intro; p.g.visible = p.vis; if (!p.vis) { p.paid = {}; continue; }
       const c = p.cost(), tot = costSum(c); p.g.fill.scale.y = Math.max(0.0001, costSum(p.paid) / tot);
-      const onPad = dist(p.x, p.z, X, Z) <= 1.5; p.on = onPad ? (p.on || 0) + dt : 0;
+      const onPad = !still && dist(p.x, p.z, X, Z) <= 1.5; p.on = onPad ? (p.on || 0) + dt : 0;
       if (p.up && moving && p.on < 0.8) continue;                // v1.59b：升級格要停下來才付——只是路過不會把正要拿去蓋房子的材料吸走
       if (!onPad || (p.t -= dt) > 0) continue; p.t = Math.min(0.18, 2.4 / tot);   // v1.58：整筆最多站 2.4 秒（原本一塊 0.18 秒，貴的升級要站 14 秒）
      
@@ -656,7 +656,7 @@ if (save.stage === 6) stage6 = (() => {
     // 被打：閃紅、血量歸零回營地掉一半揹包；在石爐旁慢慢回血
     if (hero.hit > 0) hero.hit -= dt; player.flash.forEach(mt => mt.emissive && mt.emissive.setHex(hero.hit > 0 ? 0x661111 : 0));
     if (!wolves.some(w => dist(X, Z, w.x, w.z) < 10) && dist(X, Z, FIRE[0], FIRE[1]) < 7) hero.hp = Math.min(CFG.playerHp, hero.hp + CFG.heal * dt);
-    if (hero.hp <= 0) { const lose = bag.splice(Math.ceil(bag.length / 2)); lose.forEach(b => stackRoot.remove(b.m)); restackBag(); player.position.set(0, 0, 12); hero.hp = CFG.playerHp; toast(lose.length ? '被打倒了！掉了 ' + lose.length + ' 個東西' : '被打倒了！'); beep(140, 0.5, 'sawtooth', 0.07, 0.5); }
+    if (hero.hp <= 0) { const lose = bag.splice(Math.ceil(bag.length / 2)); lose.forEach(b => stackRoot.remove(b.m)); restackBag(); player.position.set(0, 0, 12); Hold.rest(0, 12); hero.hp = CFG.playerHp; toast(lose.length ? '被打倒了！掉了 ' + lose.length + ' 個東西' : '被打倒了！'); beep(140, 0.5, 'sawtooth', 0.07, 0.5); }
     // 鏡頭
     if (shake > 0) shake = Math.max(0, shake - dt * 0.1);
     camera.position.lerp(tmp.copy(player.position).add(camOffset), 1 - Math.exp(-dt * 6));
@@ -700,6 +700,8 @@ if (save.stage === 6) stage6 = (() => {
     $('pStone').innerHTML = '🥬 <b id="stone">0</b><span class="cap" id="capS"></span>'; $('pCoal').innerHTML = '🪨 <b id="coal">0</b><span class="cap" id="capC"></span>';   // 揹包的蔬菜、溫泉石換圖示
     $('pStore').innerHTML = '📦 🪵<b id="sPlank">0</b><span class="cap" id="sNeed"></span><span id="sFoodW" style="display:none">🍖<b id="sFood">0</b></span><span id="sJerkyW"> 🍲<b id="sJerky">0</b></span><span id="sCoalW"> 🪨<b id="sCoal">0</b></span><span id="sStoneW"> 🥬<b id="sStone">0</b></span>'; $('pStore').classList.add('tight');
     applyLooks(); addWorkers(); syncFolks();
+    Hold.bag().forEach(addBag); pads.forEach(q => { q.paid = Hold.take(q.id) || {}; }); Hold.rest(0, 14);
+    Hold.src = () => ({ bag: bag.map(b => b.type), paid: Object.fromEntries(pads.filter(q => costSum(q.paid)).map(q => [q.id, q.paid])) });
     player.position.set(0, 0, 14); player.rotation.y = Math.PI; camera.position.copy(player.position).add(camOffset);
     hintOn = false; $('hint').style.display = 'none';
     if (scene.fog) { scene.fog.near = 90; scene.fog.far = 240; }

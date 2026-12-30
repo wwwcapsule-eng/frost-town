@@ -161,10 +161,11 @@ function updateVillagers(dt) {
 
 // ===== 付款格（解鎖） =====
 const unlocks = [];
+const holdKey = u => u.icon + Math.round(u.x * 5) + ',' + Math.round(u.z * 5);                 // 第2關的格子沒有編號：用圖示和位置認（v1.59n）
 function makeUnlock(def) {
   const pad = makePad(def.x, def.z, def.up ? 2.6 : 2, def.up ? 0x35d36a : 0xffd34d, def.icon, def.up); // up：升級格比較大、綠色
   const label = makeLabel(320, 180); label.scale.set(3.2, 1.8, 1); label.position.set(def.x, 1.9, def.z); scene.add(label);
-  const u = Object.assign({ pad, label, paid: 0, payAcc: 0 }, def);
+  const u = Object.assign({ pad, label, paid: Hold.take(holdKey(def)) || 0, payAcc: 0 }, def);
   u.refresh = () => {
     const p = u.price();
     if (p == null) { scene.remove(pad); scene.remove(label); u.done = true; return; }

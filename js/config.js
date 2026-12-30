@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.59m';
+const VERSION = '1.59n';
 
 // ===== 數值（之後平衡都改這裡） =====
 const CFG = {
@@ -118,7 +118,19 @@ if (save.stage === 2 && save.level >= 1 && !/check/.test(location.search)) {
 if (save.territory == null) save.territory = save.furnace ? (save.east ? 2 : 1) : 0;          // 舊進度：火爐升級過就當作領地擴大過
 if (save.buys == null) save.buys = (save.bag || 0) + (save.axe || 0) + (save.tower ? 1 : 0) + (save.tower2 ? 1 : 0) + (save.workers || 0) + (save.east ? 1 : 0) + (save.mill2 ? 1 : 0);
 let resetting = false; // 重新開始時不要再把舊進度寫回去
-function writeSave() { if (resetting) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+const copy = o => JSON.parse(JSON.stringify(o));
+// ===== 手上的東西跟著存檔走（v1.59n）=====
+// 背著的東西、付款格付到一半的材料以前只在記憶體裡，關掉再開就不見了。現在每次存檔記進 save.hold，開場時放回去。
+// s＝哪一關的（遷徙後不會帶錯）、bag＝背上的種類、paid＝{格子: 付了多少}。src() 由每一關開場時登記，沒登記前不寫，免得剛載入就把舊的蓋掉
+const Hold = {
+  src: null, left: save.hold && save.hold.s === save.stage ? copy(save.hold.paid || {}) : {},       // left＝還沒被格子認領的（第2關的格子是玩到才長出來的）
+  bag() { return save.hold && save.hold.s === save.stage ? save.hold.bag || [] : []; },
+  take(id) { const v = Hold.left[id]; delete Hold.left[id]; return v; },
+  write() { if (Hold.src) { const h = Hold.src(); save.hold = { s: save.stage, bag: h.bag, paid: Object.assign({}, Hold.left, h.paid) }; } },
+  // 剛開場、剛被扶回來的時候，腳下那格先不付錢，走動半格以後才開始（不然一打開遊戲，錢和材料就被腳下的升級格吸走）
+  at: null, rest(x, z) { Hold.at = [x, z]; }, still(x, z) { if (Hold.at && Math.hypot(x - Hold.at[0], z - Hold.at[1]) > 0.5) Hold.at = null; return !!Hold.at; },
+};
+function writeSave() { if (resetting) return; Hold.write(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 // ===== 世界地圖（v1.47，作者 11/14：開放前三關切換）=====
 // 現在玩的那一關存在 SAVE_KEY；其他關的進度放在 world：now[n]＝上次離開第 n 關時的樣子（地圖按「繼續」讀它）、entry[n]＝剛到第 n 關時的樣子（「重玩」讀它）
 // 規則：回前面的關卡玩不會動到後面的關；只有再遷徙一次（migrateTo），下一關才會用新帶的 3 樣東西重新開始
@@ -126,14 +138,13 @@ const MAP_KEY = 'frost-town-map', LAST_STAGE = 7;
 const world = { max: 1, now: {}, entry: {} };
 try { Object.assign(world, JSON.parse(localStorage.getItem(MAP_KEY) || '{}')); } catch (e) {}
 world.max = Math.max(world.max, save.stage);                    // 舊存檔、存檔碼：玩到哪一關，前面的就都開放
-const copy = o => JSON.parse(JSON.stringify(o));
 const STAGE_START = { 1: { stage: 1 }, 2: { stage: 2, arrive: true, res: 3 }, 3: { stage: 3, arrive: true }, 4: { stage: 4, arrive: true }, 5: { stage: 5, arrive: true }, 6: { stage: 6, arrive: true }, 7: { stage: 7, arrive: true } }; // 沒有 entry（這一版之前就過關的人）時用的開場
 const revisit = () => world.max > save.stage;                   // 正在玩以前過的關
 function writeWorld() { try { localStorage.setItem(MAP_KEY, JSON.stringify(world)); } catch (e) {} }
 function loadSave(data) { resetting = true; try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); sessionStorage.setItem('frost-town-skip-map', '1'); } catch (e) {} location.reload(); }
 function migrateTo(n, change) {                                 // 遷徙：change() 把要帶走的東西改進 save
   world.now[save.stage] = Object.assign(copy(save), { cleared: true });
-  change(); save.stage = n; save.arrive = true; delete save.cleared;
+  change(); save.stage = n; save.arrive = true; delete save.hold; delete save.cleared;
   world.entry[n] = copy(save); delete world.now[n]; world.max = Math.max(world.max, n);
   writeWorld(); loadSave(save);
 }

@@ -415,6 +415,7 @@ const stage1 = (() => {
     // 做斧頭格：用背著的木頭付；居民 ≥2 才出現
     const axeOn = !st.axe && st.dis === 0;
     if (axeOn && !axeHinted && Math.hypot(X - AXEPAD[0], Z - AXEPAD[1]) < 3.4) { axeHinted = true; toast('🪓 做斧頭要 ' + CFG1.axePrice + ' 個枯枝或木頭：撿森林邊的枯枝，揹來站在這格上'); }
+    const still = Hold.still(X, Z);                                    // 斧頭格是當下的任務，不用等走動
     if (axeOn && Math.hypot(X - AXEPAD[0], Z - AXEPAD[1]) < 1.5 && (paceT -= dt) <= 0) {
       paceT = 0.2;
       if (takeWood()) { axePad.userData.paid++; sfx.coin(); if (axePad.userData.paid >= CFG1.axePrice) { st.axe = true; sparkleAt(AXEPAD[0], AXEPAD[1]); sfx.unlock(); toast('🪓 做好斧頭了！走近樹就會自動砍，一棵 3 塊木頭'); } }
@@ -425,7 +426,7 @@ const stage1 = (() => {
     UPS.forEach(u => {
       const lv = st.up[u.k], on = u.ok() && lv < 2 && st.dis === 0;
       if (u.k !== 'axe' || st.axe) { u.pad.visible = on; u.pad.fill.scale.y = on ? Math.max(0.0001, (u.paid.w + u.paid.b) / (u.cost[lv][0] + u.cost[lv][1])) : 0.0001; }
-      const onPad = Math.hypot(X - u.pos[0], Z - u.pos[1]) <= 1.5; u.on = onPad ? (u.on || 0) + dt : 0; if (moving && u.on < 0.8) return;   // v1.59b：路過不吸材料，停下來才升級
+      const onPad = !still && Math.hypot(X - u.pos[0], Z - u.pos[1]) <= 1.5; u.on = onPad ? (u.on || 0) + dt : 0; if (moving && u.on < 0.8) return;   // v1.59b：路過不吸材料，停下來才升級
       if (!on || !onPad || (u.t = (u.t || 0) - dt) > 0) return;
       u.t = 0.2; const [w, b] = u.cost[lv];
       if (u.paid.w < w && takeWood()) { u.paid.w++; sfx.coin(); }
@@ -611,6 +612,8 @@ const stage1 = (() => {
     for (let i = 0; i < st.igloos; i++) buildIgloo(i, false);
     stallG.visible = st.stall; whG.visible = st.wh; placePad(); applyLooks();
     for (let i = 0; i < st.pop; i++) addResident(i, true);
+    Hold.bag().forEach(addBag); { const put = (o, id) => Object.assign(o, Hold.take(id) || {}); pad.userData.paid = Hold.take('igloo') || 0; axePad.userData.paid = Hold.take('axe0') || 0; put(stallPaid, 'stall'); put(whPaid, 'wh'); UPS.forEach(u => put(u.paid, 'up_' + u.k)); }
+    Hold.src = () => ({ bag: bag.map(b => b.type), paid: Object.assign({ igloo: pad.userData.paid, axe0: axePad.userData.paid, stall: copy(stallPaid), wh: copy(whPaid) }, Object.fromEntries(UPS.map(u => ['up_' + u.k, copy(u.paid)]))) }); Hold.rest(0, 12);
     player.position.set(0, 0, 12); player.rotation.y = Math.PI; camera.position.copy(player.position).add(camOffset);
     hintOn = false; $('hint').style.display = 'none';              // 操作提示改放在上方目標列，不另外蓋在畫面中間
     if (scene.fog) { scene.fog.near = 90; scene.fog.far = 240; }    // 第 1 關地圖小，不要讓霧把地面洗成一片白
