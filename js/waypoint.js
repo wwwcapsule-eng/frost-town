@@ -35,7 +35,10 @@ const waypoint = (() => {
       default: return st.logs < S.CF.needLogs ? (full ? (n('log') ? door : { x: 0, z: 10.4 }) : near(S.forest)) : null;
     }
   }
-  const unload = S => S.state.wh && S.bag.some(b => b.type !== 'twig') ? { x: -4.8, z: 6.6 } : S.bag.some(b => b.type === 'fish') && S.state.stall ? { x: -3.5, z: 15.6 } : { x: 0, z: 10.4 };
+  // v1.59p：冰窖還沒蓋、揹包塞滿冰磚時，火堆不收冰磚，以前箭頭還是指火堆，火熄了就撿不了柴、永遠卡住。改成指「還收冰磚」的格子，騰出揹包再去撿柴
+  const brickPad = S => { const st = S.state; if (st.pop >= S.CF.whPop && S.paid('wh').b < S.CF.whBrick) return { x: -4.8, z: 4.2 }; if (st.igloos < S.SLOTS.length) return at(S.SLOTS[st.igloos]);
+    const u = S.ups.find(q => q.ok() && st.up[q.k] < 2 && q.paid.b < q.cost[st.up[q.k]][1]); return u ? at(u.pos) : null; };
+  const unload = S => S.state.wh && S.bag.some(b => b.type !== 'twig') ? { x: -4.8, z: 6.6 } : S.bag.some(b => b.type === 'fish') && S.state.stall ? { x: -3.5, z: 15.6 } : !S.bag.some(b => b.type !== 'brick') && brickPad(S) || { x: 0, z: 10.4 };
 
   // ---- 第 3～6 關（四關的格子、建築位置、目標順序一樣，第 5、6 關多一步）----
   const RATE = { plank: 2, stone: 3, coal: 3 }, stick = { store: false, fire: false, grill: false };   // stick：開始卸貨／補火就做到完，不會卸一個又叫你回去採
